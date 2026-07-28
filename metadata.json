@@ -1,0 +1,6 @@
+{
+  "name": "Pixel Footy Manager",
+  "description": "A 2D pixel art football manager game with manual and auto match modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
