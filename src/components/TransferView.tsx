@@ -14,7 +14,7 @@ interface TransferViewProps {
   defaultTab?: 'MARKET' | 'SELL' | 'SCOUT';
 }
 
-export const TransferView = ({ market, squad, balance, onBuy, onSell, gameState, setGameState, defaultTab = 'MARKET' }: TransferViewProps) => {
+export const TransferView = ({ market, squad, balance, onBuy, onSell, gameState, setGameState, setMarket, defaultTab = 'MARKET' }: TransferViewProps & { setMarket?: any }) => {
   const [activeTab, setActiveTab] = useState<'MARKET' | 'SELL' | 'SCOUT' | 'BASE'>(defaultTab);
   
   const [scoutedPlayers, setScoutedPlayers] = useState<FootballPlayer[]>([]);
@@ -123,7 +123,7 @@ export const TransferView = ({ market, squad, balance, onBuy, onSell, gameState,
       {activeTab === 'MARKET' && (
         <div className="flex-1 flex flex-col overflow-hidden">
           <button 
-            onClick={() => setGameState(prev => ({ ...prev, market: generateMarket() }))}
+            onClick={() => setMarket ? setMarket(generateMarket()) : null}
             className="mb-4 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold py-2 rounded border border-slate-600 uppercase transition-colors"
           >
             🔄 Atualizar Jogadores do Mercado

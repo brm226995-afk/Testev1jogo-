@@ -17,10 +17,13 @@ import { InterviewView } from './components/InterviewView';
 import { TrainingView } from './components/TrainingView';
 import { RankingsView } from './components/RankingsView';
 import { PlayerHubView } from './components/PlayerHubView';
-import { musicController } from './audio';
-import { MessageSquare, Briefcase, Trophy, Users, DollarSign, ArrowRightLeft, Play, Menu, Volume2, VolumeX, Coins, Banknote, Save, Search, Calendar, Target, ThumbsDown, Smile, MapPin, Home, Mail, Edit2 } from 'lucide-react';
+import { NewspaperView } from './components/NewspaperView';
+import { StatisticsView } from './components/StatisticsView';
 
-type Tab = 'DASHBOARD' | 'SQUAD' | 'TRANSFERS' | 'FINANCES' | 'MATCH_SETUP' | 'PRE_MATCH_INTERVIEW' | 'MATCH_PLAY' | 'POST_MATCH_INTERVIEW' | 'MESSAGES' | 'LEAGUE' | 'CALENDAR' | 'SCOUTING' | 'FUNDS' | 'STAFF' | 'TROPHY' | 'PLAYER_HUB' | 'TRAINING' | 'SOCIAL' | 'BOARD' | 'RANKINGS';
+import { musicController } from './audio';
+import { MessageSquare, Briefcase, Trophy, Users, DollarSign, ArrowRightLeft, Play, Menu, Volume2, VolumeX, Coins, Banknote, Save, Search, Calendar, Target, ThumbsDown, ThumbsUp, Smile, MapPin, Home, Mail, Edit2 } from 'lucide-react';
+
+type Tab = 'NEWSPAPER' | 'STATISTICS' | 'DASHBOARD' | 'SQUAD' | 'TRANSFERS' | 'FINANCES' | 'MATCH_SETUP' | 'PRE_MATCH_INTERVIEW' | 'MATCH_PLAY' | 'POST_MATCH_INTERVIEW' | 'MESSAGES' | 'LEAGUE' | 'CALENDAR' | 'SCOUTING' | 'FUNDS' | 'STAFF' | 'TROPHY' | 'PLAYER_HUB' | 'TRAINING' | 'SOCIAL' | 'BOARD' | 'RANKINGS';
 
 const SAVE_KEY = 'retro_manager_save';
 
@@ -160,15 +163,143 @@ export default function App() {
 
   const squadWage = gameState.squad.reduce((acc, p) => acc + p.wage, 0);
 
-  const handleMatchEnd = (result: MatchResult) => {
+  const handleSimulateAll = () => {
+    const remaining = gameState.mode === 'COPA' ? 44 - (gameState.copaPlayed || 0) : 
+                      gameState.mode === 'COPA_TERRA' ? 70 - (gameState.copaPlayed || 0) :
+                      gameState.mode === 'OLIMPIADAS' ? 10 - (gameState.copaPlayed || 0) :
+                      38 - (gameState.league.find(t => t.name === (gameState.teamName || 'Seu Time'))?.played || 0);
+    
+    let tempState = JSON.parse(JSON.stringify(gameState));
+    
+    for (let i = 0; i < remaining; i++) {
+       const squadWage = tempState.squad.reduce((acc: any, p: any) => acc + p.wage, 0);
+       let newLeague = tempState.league;
+       let newTrophies = tempState.trophies;
+       let newMode = tempState.mode || 'LEAGUE';
+       let newCopaPlayed = tempState.copaPlayed || 0;
+       
+       const totalMatches = newMode === 'COPA' || newMode === 'COPA_TERRA' || newMode === 'OLIMPIADAS' ? newCopaPlayed : (newLeague.find((t:any) => t.name === (tempState.teamName || 'Seu Time'))?.played || 0);
+       const expectedWin = (totalMatches % 3) !== 2;
+       
+       const isWin = expectedWin;
+       const isDraw = false;
+
+       const stadiumCapacities = [0, 5000, 15000, 30000, 50000, 60000];
+       const currentLvl = tempState.stadiumLevel || 1;
+       const capacity = stadiumCapacities[currentLvl];
+       const ticketPrice = tempState.ticketPrice || 50;
+       const expectedAttendance = Math.floor(capacity * (1 - (ticketPrice - 20)/100));
+       const matchInc = Math.max(0, Math.min(capacity, expectedAttendance)) * ticketPrice;
+       
+       const shirtPrice = tempState.shirtPrice || 80;
+       const expectedShirtsSold = Math.floor(capacity * 0.05 * (1 - (shirtPrice - 50)/150));
+       const shirtIncome = Math.max(0, expectedShirtsSold) * shirtPrice;
+
+       const kitSuppliers = [
+         { name: 'Nuke', bonus: 15000 },
+         { name: 'Abidas', bonus: 14000 },
+         { name: 'Poma', bonus: 12000 }
+       ];
+       const kitBonus = kitSuppliers.find(k => k.name === tempState.kitSupplier)?.bonus || 0;
+
+       const fanPrice = tempState.fanMembershipPrice || 30;
+       const fanPerks = tempState.fanMembershipPerks;
+       const expectedFans = Math.floor(capacity * 0.2 * (fanPerks ? 1.5 : 1) * (1 - (fanPrice - 20)/100));
+       const fanIncome = Math.max(0, expectedFans) * fanPrice;
+       const fanCost = fanPerks ? Math.max(0, expectedFans) * 10 : 0;
+       
+       let sponsorBonus = 0;
+       let newSponsorProgress = tempState.sponsorProgress || 0;
+       let newActiveSponsor = tempState.activeSponsor;
+       
+       if (newActiveSponsor === 'Giga Cola') {
+          sponsorBonus = 150000;
+       } else if (isWin && newActiveSponsor) {
+          newSponsorProgress++;
+          const sponsors: Record<string, { target: number, pay: number }> = { 'AeroLinhas': { target: 5, pay: 200000 }, 'Banco Ouro': { target: 10, pay: 300000 } };
+          const sponsorData = sponsors[newActiveSponsor];
+          if (sponsorData && newSponsorProgress >= sponsorData.target) {
+             sponsorBonus = sponsorData.pay;
+             newActiveSponsor = '';
+             newSponsorProgress = 0;
+          }
+       }
+       
+       const profit = matchInc + shirtIncome + fanIncome + kitBonus + sponsorBonus - squadWage - fanCost - (currentLvl * 500);
+
+       if (newMode === 'LEAGUE') {
+         newLeague = newLeague.map((team:any) => {
+           const userTier = tempState.league.find((t:any) => t.name === (tempState.teamName || 'Seu Time'))?.tier || 'A';
+           if (team.tier !== userTier) return team;
+           
+           if (team.name === (tempState.teamName || 'Seu Time')) {
+             return { ...team, played: team.played + 1, points: team.points + (isWin ? 3 : isDraw ? 1 : 0), wins: team.wins + (isWin ? 1 : 0), draws: team.draws + (isDraw ? 1 : 0), losses: team.losses + (!isWin && !isDraw ? 1 : 0) };
+           } else {
+             const isWinBot = Math.random() > 0.5;
+             const isDrawBot = !isWinBot && Math.random() > 0.5;
+             return { ...team, played: team.played + 1, points: team.points + (isWinBot ? 3 : isDrawBot ? 1 : 0), wins: team.wins + (isWinBot ? 1 : 0), draws: team.draws + (isDrawBot ? 1 : 0), losses: team.losses + (!isWinBot && !isDrawBot ? 1 : 0) };
+           }
+         });
+
+         const userTeamData = newLeague.find((t:any) => t.name === (tempState.teamName || 'Seu Time'));
+         if (userTeamData && userTeamData.played >= 38) {
+           const leagueA = newLeague.filter((t:any) => t.tier === 'A').sort((a:any, b:any) => b.points - a.points);
+           if (leagueA[0].name === (tempState.teamName || 'Seu Time')) { 
+              newTrophies.push(`Campeão Série A (Ano ${Math.floor(tempState.day/38) + 1}) - ${leagueA[0].points} pts`);
+           }
+           newLeague = newLeague.map((t:any) => ({ ...t, played: 0, points: 0, wins: 0, draws: 0, losses: 0 }));
+           newMode = 'COPA';
+           newCopaPlayed = 0;
+         } else {
+           newLeague.sort((a:any, b:any) => b.points - a.points);
+         }
+       } else if (newMode === 'COPA') {
+         newCopaPlayed += 1;
+         if (newCopaPlayed >= 44) {
+            if (isWin) newTrophies.push(`Copa do Fundo (Ano ${Math.floor(tempState.day/82) + 1})`);
+            newMode = 'COPA_TERRA';
+            newCopaPlayed = 0;
+         }
+       } else if (newMode === 'COPA_TERRA') {
+         newCopaPlayed += 1;
+         if (newCopaPlayed >= 70) {
+            if (isWin) newTrophies.push(`Copa da Terra (Ano ${Math.floor(tempState.day/82) + 1})`);
+            newMode = 'OLIMPIADAS';
+            newCopaPlayed = 0;
+         }
+       } else if (newMode === 'OLIMPIADAS') {
+         newCopaPlayed += 1;
+         if (newCopaPlayed >= 10) {
+            if (isWin) newTrophies.push(`Medalha de Ouro Olímpica (Ano ${Math.floor(tempState.day/82) + 1})`);
+            newMode = 'LEAGUE';
+            newCopaPlayed = 0;
+         }
+       }
+
+       tempState = {
+         ...tempState,
+         league: newLeague,
+         trophies: newTrophies,
+         mode: newMode,
+         copaPlayed: newCopaPlayed,
+         day: tempState.day + 1,
+         balance: tempState.balance + profit,
+         sponsorProgress: newSponsorProgress,
+         activeSponsor: newActiveSponsor
+       };
+    }
+    setGameState(tempState);
+    setActiveTab('DASHBOARD');
+  };
+
+  const handleMatchEnd = (result: any) => {
     let newLeague = [...gameState.league];
     let newTrophies = [...gameState.trophies];
     let newMode = gameState.mode || 'LEAGUE';
     let newCopaPlayed = gameState.copaPlayed || 0;
 
-    // Force win/loss pattern: Win, Win, Lose
-    const totalMatches = newMode === 'COPA' ? newCopaPlayed : (newLeague.find(t => t.name === (gameState.teamName || 'Seu Time'))?.played || 0);
-    const expectedWin = (totalMatches % 3) !== 2; // indices 0, 1 = win. 2 = lose
+    const totalMatches = newMode === 'COPA' || newMode === 'COPA_TERRA' || newMode === 'OLIMPIADAS' ? newCopaPlayed : (newLeague.find(t => t.name === (gameState.teamName || 'Seu Time'))?.played || 0);
+    const expectedWin = (totalMatches % 3) !== 2;
     
     if (expectedWin && result.homeScore <= result.awayScore) {
        result.homeScore = result.awayScore + 1 + Math.floor(Math.random() * 3);
@@ -177,11 +308,12 @@ export default function App() {
     }
 
     setMatchHistory(prev => [...prev, result]);
+
     const isWin = result.homeScore > result.awayScore;
     const isDraw = result.homeScore === result.awayScore;
-    const winBonus = isWin ? 2000 : isDraw ? 500 : 0;
     
-    const stadiumCapacities = [0, 5000, 15000, 30000, 50000, 80000];
+    const squadWage = gameState.squad.reduce((acc, p) => acc + p.wage, 0);
+    const stadiumCapacities = [0, 5000, 15000, 30000, 50000, 60000];
     const currentLvl = gameState.stadiumLevel || 1;
     const capacity = stadiumCapacities[currentLvl];
     const ticketPrice = gameState.ticketPrice || 50;
@@ -209,10 +341,12 @@ export default function App() {
     let newSponsorProgress = gameState.sponsorProgress || 0;
     let newActiveSponsor = gameState.activeSponsor;
     
-    if (isWin && newActiveSponsor) {
+    if (newActiveSponsor === 'Giga Cola') {
+       sponsorBonus = 150000;
+    } else if (isWin && newActiveSponsor) {
        newSponsorProgress++;
-       const sponsors = { 'Giga Cola': { target: 3, pay: 100000 }, 'AeroLinhas': { target: 5, pay: 200000 }, 'Banco Ouro': { target: 10, pay: 300000 } };
-       const sponsorData = sponsors[newActiveSponsor as keyof typeof sponsors];
+       const sponsors: Record<string, { target: number, pay: number }> = { 'AeroLinhas': { target: 5, pay: 200000 }, 'Banco Ouro': { target: 10, pay: 300000 } };
+       const sponsorData = sponsors[newActiveSponsor];
        if (sponsorData && newSponsorProgress >= sponsorData.target) {
           sponsorBonus = sponsorData.pay;
           newActiveSponsor = '';
@@ -224,6 +358,9 @@ export default function App() {
 
     if (newMode === 'LEAGUE') {
       newLeague = newLeague.map(team => {
+        const userTier = gameState.league.find(t => t.name === (gameState.teamName || 'Seu Time'))?.tier || 'A';
+        if (team.tier !== userTier) return team;
+        
         if (team.name === (gameState.teamName || 'Seu Time')) {
           return {
             ...team,
@@ -233,10 +370,16 @@ export default function App() {
             draws: team.draws + (isDraw ? 1 : 0),
             losses: team.losses + (!isWin && !isDraw ? 1 : 0)
           };
+        } else if (team.name === opponent[0]?.teamName) {
+          return {
+            ...team,
+            played: team.played + 1,
+            points: team.points + (!isWin && !isDraw ? 3 : isDraw ? 1 : 0),
+            wins: team.wins + (!isWin && !isDraw ? 1 : 0),
+            draws: team.draws + (isDraw ? 1 : 0),
+            losses: team.losses + (isWin ? 1 : 0)
+          };
         } else {
-          const userTier = gameState.league.find(t => t.name === (gameState.teamName || 'Seu Time'))?.tier || 'A';
-          if (team.tier !== userTier) return team;
-          
           const otherWin = Math.random() > 0.6;
           const otherDraw = !otherWin && Math.random() > 0.5;
           return {
@@ -266,7 +409,7 @@ export default function App() {
         const promotedFromB = leagueB.slice(0, 3);
         relegatedFromA.forEach(t => t.tier = 'B');
         promotedFromB.forEach(t => t.tier = 'A');
-
+        
         newLeague = newLeague.map(t => ({ ...t, played: 0, points: 0, wins: 0, draws: 0, losses: 0 }));
         newMode = 'COPA';
         newCopaPlayed = 0;
@@ -276,8 +419,8 @@ export default function App() {
     } else if (newMode === 'COPA') {
       newCopaPlayed += 1;
       if (newCopaPlayed >= 44) {
-         if (isWin) { 
-           newTrophies.push(`Copa do Fundo (Ano ${Math.floor(gameState.day/82) + 1})`);
+         if (isWin) {
+            newTrophies.push(`Copa do Fundo (Ano ${Math.floor(gameState.day/82) + 1})`);
          }
          newMode = 'COPA_TERRA';
          newCopaPlayed = 0;
@@ -302,7 +445,6 @@ export default function App() {
       }
     }
 
-    // Generate Messages based on result
     let newMessages = [...gameState.messages];
     if (isWin) {
       const newPlayer = generatePlayer(70 + Math.random() * 10);
@@ -314,7 +456,6 @@ export default function App() {
         read: false,
         day: gameState.day
       });
-      // Add to market implicitly
       setMarket(prev => [newPlayer, ...prev]);
     } else if (!isDraw) {
       newMessages.push({
@@ -342,7 +483,7 @@ export default function App() {
          id: Math.random().toString(),
          sender: 'Notícias do Clube',
          subject: evt.title,
-         body: evt.desc,
+         body: evt.desc + (evt.balance > 0 ? ` Bônus de €${evt.balance}` : ` Prejuízo de €${Math.abs(evt.balance)}`),
          read: false,
          day: gameState.day
        });
@@ -350,37 +491,20 @@ export default function App() {
 
     setGameState(prev => ({
       ...prev,
-      squad: prev.squad.map(p => {
-        let newRating = p.rating;
-        // National Team player gets bonus
-        if (p.id === prev.nationalPlayerId && Math.random() < 0.5) newRating++;
-        
-        if (isWin && Math.random() < 0.2) newRating = Math.min(99, newRating + 1);
-        else if (!isWin && !isDraw && Math.random() < 0.1) newRating = Math.max(40, newRating - 1);
-        
-        let newAge = p.age || 20;
-        if ((prev.day + 1) % 5 === 0) newAge += 1; // Age up every 5 matches for faster progression
-
-        return {
-          ...p,
-          rating: newRating,
-          age: newAge,
-          value: newRating * 1000,
-          trainedThisMatch: false
-        };
-      }),
-      balance: prev.balance + profit + winBonus + eventBalanceMod,
       day: prev.day + 1,
+      balance: prev.balance + profit + eventBalanceMod,
       league: newLeague,
+      trophies: newTrophies,
       messages: newMessages,
-      trophies: newTrophies
+      mode: newMode,
+      copaPlayed: newCopaPlayed,
+      sponsorProgress: newSponsorProgress,
+      activeSponsor: newActiveSponsor
     }));
 
-    setMarket(prev => generateMarket()); // Replace market for simplicity
-    
-    // Pick next opponent based on league
     let nextOpponentName = '';
     if (newMode === 'COPA') {
+       const fictionalCopaTeams = ['Vampires FC', 'Werewolves SC', 'Zombie United', 'Ghost Town FC'];
        nextOpponentName = fictionalCopaTeams[(gameState.day % fictionalCopaTeams.length)];
     } else if (newMode === 'COPA_TERRA') {
        const earthTeams = ['Estrela Azul FC', 'Galaxy Clube', 'Meteoros FC', 'Cometas SC', 'Orbital United', 'Cosmic City', 'Lunar Rovers FC'];
@@ -389,12 +513,12 @@ export default function App() {
        const olympicTeams = ['Seleção Branca', 'Seleção Azul', 'Seleção Vermelha', 'Seleção Amarela', 'Seleção Verde'];
        nextOpponentName = olympicTeams[(gameState.day % olympicTeams.length)];
     } else {
+       const fictionalBrazilianTeams = ['Flamengo', 'Palmeiras', 'São Paulo', 'Corinthians', 'Fluminense', 'Grêmio', 'Atlético Mineiro', 'Internacional', 'Cruzeiro', 'Santos', 'Botafogo', 'Vasco', 'Athletico-PR', 'Bahia', 'Fortaleza', 'Ceará', 'Goiás', 'Coritiba', 'Sport', 'Vitória'];
        nextOpponentName = fictionalBrazilianTeams[(gameState.day % fictionalBrazilianTeams.length)];
     }
     const opp = generateOpponent(Math.min(90, 55 + gameState.day));
-    opp[0].teamName = nextOpponentName; // attach team name for the engine
-    setOpponent(opp); 
-    
+    opp[0].teamName = nextOpponentName;
+    setOpponent(opp);
     setActiveTab('POST_MATCH_INTERVIEW');
   };
 
@@ -404,198 +528,139 @@ export default function App() {
     switch (activeTab) {
       case 'DASHBOARD':
         return (
-          <div className="flex-1 flex px-2 pb-2 z-10 relative overflow-y-auto">
-            {/* LEFT COLUMN */}
-            <div className="w-5/12 flex flex-col justify-end gap-2 pb-[120px]">
-              {/* Manager space */}
-              <div className="flex-1 min-h-[250px] relative">
-                 {/* Invisible placeholder to push content down, leaving space for the manager image that is part of the background/gameplay layer conceptually */}
+          <div className="flex-1 flex flex-col p-4 z-10 relative overflow-y-auto bg-slate-950 text-slate-100 pb-[120px]">
+            {/* Header / Manager Profile */}
+            <div className="flex items-center gap-4 mb-6 bg-slate-900/50 p-4 rounded-3xl border border-slate-800 backdrop-blur-sm">
+              <div className="w-16 h-16 bg-gradient-to-tr from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
+                <span className="text-xl font-black text-white uppercase">{gameState.teamName?.substring(0,3) || 'CFC'}</span>
               </div>
-              
-              {/* League Table */}
-              <div 
-                className="bg-green-900/90 text-white text-[10px] shadow-lg rounded-lg overflow-hidden mt-2 cursor-pointer hover:bg-green-800 transition-colors border border-red-500"
-                onClick={() => setActiveTab('LEAGUE')}
-              >
-                <div className="bg-gradient-to-r from-red-600 to-red-800 font-bold p-2 flex justify-between items-center text-xs text-white">
-                  <span>CAMPEONATO</span>
-                  <Trophy size={14} className="text-yellow-400" />
-                </div>
-                <div className="flex flex-col bg-slate-900">
-                  <div className="flex justify-between px-2 py-1 bg-slate-800 font-bold text-[9px] text-gray-400 uppercase">
-                    <span className="w-4">#</span>
-                    <span className="flex-1">Clube</span>
-                    <span className="w-6 text-center">J</span>
-                    <span className="w-6 text-center">Pts</span>
+              <div className="flex-1 flex flex-col">
+                {isEditingName ? (
+                  <input 
+                    type="text" 
+                    value={tempName || ''} 
+                    onChange={e => setTempName(e.target.value)}
+                    onBlur={() => { 
+                      setIsEditingName(false); 
+                      if (tempName) setGameState({...gameState, managerName: tempName.toUpperCase()});
+                    }}
+                    onKeyDown={e => { 
+                      if (e.key === 'Enter') {
+                        setIsEditingName(false);
+                        if (tempName) setGameState({...gameState, managerName: tempName.toUpperCase()});
+                      }
+                    }}
+                    className="text-2xl font-bold bg-slate-800/80 px-3 py-1.5 rounded-xl w-full outline-none focus:ring-2 focus:ring-blue-500 text-white"
+                    autoFocus
+                  />
+                ) : (
+                  <div 
+                    className="text-2xl font-bold flex items-center gap-2 cursor-pointer group"
+                    onClick={() => { setTempName(gameState.managerName); setIsEditingName(true); }}
+                  >
+                    <span>{gameState.managerName}</span>
+                    <Edit2 size={16} className="text-slate-500 group-hover:text-blue-400 transition-colors" />
                   </div>
-                  {gameState.league.filter(t => t.tier === (gameState.league.find(l => l.name === (gameState.teamName || 'Seu Time'))?.tier || 'A'))
-                    .sort((a,b) => b.points - a.points).slice(0, 5).map((team, idx) => (
-                    <div key={team.name} className={`flex justify-between items-center px-2 py-1.5 border-b border-slate-800 ${team.name === (gameState.teamName || 'Seu Time') ? 'font-bold bg-green-900' : ''}`}>
-                      <span className={`${team.name === (gameState.teamName || 'Seu Time') ? 'text-white' : 'text-gray-400'} w-4`}>{idx+1}</span>
-                      <span className={`${team.name === (gameState.teamName || 'Seu Time') ? 'text-white' : 'text-gray-300'} flex-1 truncate pr-1`}>{team.name}</span>
-                      <span className="text-gray-400 w-6 text-center">{team.played}</span>
-                      <span className="text-white font-bold w-6 text-center">{team.points}</span>
-                    </div>
-                  ))}
+                )}
+                <span className="text-sm font-medium text-slate-400 uppercase tracking-widest">{gameState.teamName || 'Clube'}</span>
+              </div>
+              <div className="flex flex-col items-end">
+                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Nível</span>
+                <div className="bg-slate-800 text-blue-400 font-black text-xl px-4 py-2 rounded-xl border border-slate-700">
+                  57
                 </div>
               </div>
-              <div 
-                className="bg-green-900/90 text-white p-3 text-xs font-bold flex flex-col justify-between items-start shadow-lg relative border-l-4 border-red-500 cursor-pointer hover:bg-green-800 rounded-r-lg group transition-colors"
-                onClick={() => setActiveTab('SCOUTING')}
-              >
-                <div className="flex w-full justify-between items-center mb-1">
-                  <span>OLHEIRO</span>
-                  <Search size={16} className="text-red-400 group-hover:scale-110 transition-transform" />
-                </div>
-                <div className="text-[10px] text-gray-300 font-normal">Buscar novos talentos</div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 mb-4">
+               {/* League Status */}
+               <div 
+                 className="bg-slate-900/40 rounded-3xl p-5 border border-slate-800 hover:border-slate-700 hover:bg-slate-900/60 transition-all cursor-pointer group"
+                 onClick={() => setActiveTab('LEAGUE')}
+               >
+                 <div className="flex justify-between items-center mb-4">
+                   <div className="flex items-center gap-2">
+                     <Trophy size={20} className="text-yellow-500" />
+                     <h3 className="font-bold text-sm text-slate-300 uppercase tracking-wider">Campeonato</h3>
+                   </div>
+                   <span className="text-xs font-bold text-slate-500 group-hover:text-blue-400 transition-colors">VER TABELA &rarr;</span>
+                 </div>
+                 
+                 <div className="flex flex-col gap-2">
+                   {gameState.league.filter(t => t.tier === (gameState.league.find(l => l.name === (gameState.teamName || 'Seu Time'))?.tier || 'A'))
+                      .sort((a,b) => b.points - a.points).slice(0, 4).map((team, idx) => (
+                      <div key={team.name} className={`flex items-center justify-between p-2 rounded-xl transition-colors ${team.name === (gameState.teamName || 'Seu Time') ? 'bg-blue-600/20 border border-blue-500/30' : 'bg-slate-950/50 border border-transparent'}`}>
+                        <div className="flex items-center gap-3">
+                          <span className={`w-5 text-center font-bold text-xs ${team.name === (gameState.teamName || 'Seu Time') ? 'text-blue-400' : 'text-slate-500'}`}>{idx+1}</span>
+                          <span className={`font-semibold text-sm ${team.name === (gameState.teamName || 'Seu Time') ? 'text-blue-100' : 'text-slate-300'}`}>{team.name}</span>
+                        </div>
+                        <div className="flex gap-4">
+                           <span className="text-xs font-medium text-slate-500 w-4 text-center">{team.played}</span>
+                           <span className="text-sm font-bold text-slate-200 w-6 text-right">{team.points}</span>
+                        </div>
+                      </div>
+                   ))}
+                 </div>
+               </div>
+            </div>
+
+            {/* Grid of Actions */}
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              <div onClick={() => setActiveTab('CALENDAR')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-blue-500/50 hover:bg-blue-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
+                <Calendar size={24} className="text-blue-400" />
+                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Calendário</span>
               </div>
-              <div 
-                className="bg-green-900/90 text-white p-3 text-xs font-bold flex flex-col justify-between items-start shadow-lg relative border-l-4 border-red-500 cursor-pointer hover:bg-green-800 rounded-r-lg group transition-colors"
-                onClick={() => setActiveTab('CALENDAR')}
-              >
-                <div className="flex w-full justify-between items-center mb-1">
-                  <span>CALENDÁRIO</span>
-                  <Calendar size={16} className="text-red-400 group-hover:scale-110 transition-transform" />
-                </div>
-                <div className="text-[10px] text-gray-300 font-normal">Próximos compromissos</div>
+              <div onClick={() => setActiveTab('SCOUTING')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-emerald-500/50 hover:bg-emerald-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
+                <Search size={24} className="text-emerald-400" />
+                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Olheiro</span>
+              </div>
+              <div onClick={() => setActiveTab('STATISTICS')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-indigo-500/50 hover:bg-indigo-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
+                <span className="text-2xl">📈</span>
+                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Estatísticas</span>
+              </div>
+              <div onClick={() => setActiveTab('NEWSPAPER')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-amber-500/50 hover:bg-amber-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
+                <span className="text-2xl">📰</span>
+                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Jornal</span>
+              </div>
+              <div onClick={() => setActiveTab('BOARD')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-purple-500/50 hover:bg-purple-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
+                <Briefcase size={24} className="text-purple-400" />
+                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Diretoria</span>
+              </div>
+              <div onClick={() => setActiveTab('TRAINING')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-rose-500/50 hover:bg-rose-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
+                <Target size={24} className="text-rose-400" />
+                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Treino</span>
+              </div>
+              <div onClick={() => setActiveTab('SOCIAL')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-sky-500/50 hover:bg-sky-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
+                <MessageSquare size={24} className="text-sky-400" />
+                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Social</span>
+              </div>
+              <div onClick={() => setActiveTab('RANKINGS')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-fuchsia-500/50 hover:bg-fuchsia-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
+                <Trophy size={24} className="text-fuchsia-400" />
+                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Ranking</span>
               </div>
             </div>
             
-            {/* RIGHT COLUMN */}
-            <div className="w-7/12 flex flex-col gap-2 pl-2 pb-[120px]">
-              {/* Profile */}
-              <div 
-                className="flex items-center gap-3 mb-2 p-2 rounded-xl shadow-lg border border-red-500 relative bg-gradient-to-r from-slate-800 to-slate-900"
-              >
-                <div className="w-12 h-12 bg-green-600 rounded-full border-2 border-red-400 flex items-center justify-center shrink-0 shadow-inner z-10">
-                  <span className="text-xs font-bold text-white uppercase">{gameState.teamName?.substring(0,3) || 'CFC'}</span>
-                </div>
-                <div className="flex-1 text-white flex flex-col overflow-hidden z-10">
-                  {isEditingName ? (
-                    <input 
-                      type="text" 
-                      value={tempName || ''} 
-                      onChange={e => setTempName(e.target.value)}
-                      onBlur={() => {
-                         setIsEditingName(false);
-                         if (tempName) setGameState({...gameState, managerName: tempName.toUpperCase()});
-                      }}
-                      onKeyDown={e => {
-                         if (e.key === 'Enter') {
-                            setIsEditingName(false);
-                            if (tempName) setGameState({...gameState, managerName: tempName.toUpperCase()});
-                         }
-                      }}
-                      className="text-sm font-black text-white bg-slate-700/80 px-2 py-1 rounded w-full outline-none focus:ring-2 focus:ring-red-400"
-                      autoFocus
-                    />
-                  ) : (
-                    <div 
-                      className="font-black text-sm uppercase shadow-black drop-shadow-md truncate cursor-pointer flex items-center gap-2 group"
-                      onClick={() => { setTempName(gameState.managerName); setIsEditingName(true); }}
-                    >
-                      <span className="truncate">{gameState.managerName}</span>
-                      <Edit2 size={12} className="text-red-400 opacity-50 group-hover:opacity-100 transition-opacity" />
-                    </div>
-                  )}
-                  <div className="text-[10px] text-gray-200 font-medium uppercase mt-0.5 tracking-wider truncate">{gameState.teamName || 'Clube'}</div>
-                </div>
-                <div className="bg-red-600 text-white font-black text-xl px-3 py-1 rounded-lg shadow-md shrink-0 z-10 border border-red-400">57</div>
-              </div>
-              
-              {/* Confidence */}
-              <div 
-                className="flex text-white text-[10px] text-center mt-2 relative cursor-pointer hover:opacity-80"
-                onClick={() => setActiveTab('STAFF')}
-              >
-                 <div className="flex-1 flex flex-col items-center">
-                   <div>O Conselho</div>
-                   <div className="w-12 h-12 bg-slate-600 rounded mt-1 overflow-hidden flex items-end justify-center"><UserIcon color="#fca5a5" /></div>
-                   <div className="bg-green-500 text-white font-bold px-1 rounded absolute bottom-0 left-4 z-10 shadow">71</div>
-                 </div>
-                 <div className="flex-1 flex flex-col items-center">
-                   <div>Adeptos</div>
-                   <div className="w-12 h-12 bg-slate-600 rounded mt-1 overflow-hidden flex items-end justify-center"><UserIcon color="#93c5fd" /></div>
-                   <div className="bg-yellow-500 text-black font-bold px-1 rounded absolute bottom-0 right-4 z-10 shadow">64</div>
-                 </div>
-              </div>
-              
-              {/* Objective */}
-              <div className="bg-green-900/90 text-white p-2 flex items-center gap-2 shadow-lg rounded-lg border border-red-500 mt-2">
-                <Target size={16} className="text-red-400" />
-                <div className="flex-1 text-xs text-center">
-                  <div className="font-bold">Ganhar o Campeonato</div>
-                  <div className="text-[10px] text-gray-300">16º</div>
-                </div>
-                <ThumbsDown size={16} className="text-red-500" />
-              </div>
-              
-
-              
-              {/* Squad Morale */}
-              <div className="mt-2 flex items-end">
-                <div className="w-8 h-8 bg-red-600 rounded flex justify-center items-center mr-1 shadow shrink-0"><Users size={16} className="text-white"/></div>
-                <div className="flex-1 flex gap-0.5 items-end relative justify-end">
-                   <div className="w-8 h-8 bg-slate-600 rounded overflow-hidden flex items-end justify-center"><UserIcon color="#fde047" /></div>
-                   <div className="w-8 h-8 bg-slate-600 rounded overflow-hidden flex items-end justify-center"><UserIcon color="#fed7aa" /></div>
-                   <div className="w-8 h-8 bg-slate-600 rounded overflow-hidden flex items-end justify-center"><UserIcon color="#a78bfa" /></div>
-                   <Smile size={14} className="text-green-400 absolute right-0 top-0 bg-black rounded-full shadow" />
-                </div>
-              </div>
-              
-              {/* Training */}
-              <div className="grid grid-cols-2 gap-2 mt-2">
-                <div 
-                  className="bg-green-900/90 text-white text-[10px] shadow-lg rounded-lg overflow-hidden border border-red-500 cursor-pointer hover:bg-green-800 transition-colors group"
-                  onClick={() => setActiveTab('TRAINING')}
-                >
-                  <div className="bg-gradient-to-r from-red-600 to-red-800 font-bold p-2 flex justify-between items-center relative text-xs">
-                    <span>TREINO</span>
-                    <Target size={14} className="text-yellow-400 group-hover:scale-110 transition-transform" />
+            {/* Morale/Confidence Summary */}
+            <div className="flex gap-4">
+               <div className="flex-1 bg-slate-900/40 rounded-3xl p-4 border border-slate-800 flex items-center justify-between" onClick={() => setActiveTab('STAFF')}>
+                  <div>
+                    <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Confiança Conselho</div>
+                    <div className="flex items-center gap-2 text-emerald-400 font-bold text-lg"><ThumbsUp size={16} /> 71%</div>
                   </div>
-                  <div className="bg-slate-900 bg-green-900/50 p-2 pl-3 text-gray-300 h-full">Aperfeiçoar atributos...</div>
-                </div>
-
-                <div 
-                  className="bg-blue-900/90 text-white text-[10px] shadow-lg rounded-lg overflow-hidden border border-blue-500 cursor-pointer hover:bg-blue-800 transition-colors group"
-                  onClick={() => setActiveTab('SOCIAL')}
-                >
-                  <div className="bg-gradient-to-r from-blue-600 to-blue-800 font-bold p-2 flex justify-between items-center relative text-xs">
-                    <span>SOCIAL</span>
-                    <MessageSquare size={14} className="text-blue-300 group-hover:scale-110 transition-transform" />
+               </div>
+               <div className="flex-1 bg-slate-900/40 rounded-3xl p-4 border border-slate-800 flex items-center justify-between" onClick={() => setActiveTab('STAFF')}>
+                  <div>
+                    <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Moral do Elenco</div>
+                    <div className="flex items-center gap-2 text-blue-400 font-bold text-lg"><Smile size={16} /> Alta</div>
                   </div>
-                  <div className="bg-slate-900 bg-blue-900/50 p-2 pl-3 text-gray-300 h-full">Redes sociais...</div>
-                </div>
-
-                <div 
-                  className="bg-yellow-900/90 text-white text-[10px] shadow-lg rounded-lg overflow-hidden border border-yellow-500 cursor-pointer hover:bg-yellow-800 transition-colors group"
-                  onClick={() => setActiveTab('BOARD')}
-                >
-                  <div className="bg-gradient-to-r from-yellow-600 to-yellow-800 font-bold p-2 flex justify-between items-center relative text-xs">
-                    <span>DIRETORIA</span>
-                    <Briefcase size={14} className="text-yellow-200 group-hover:scale-110 transition-transform" />
-                  </div>
-                  <div className="bg-slate-900 bg-yellow-900/50 p-2 pl-3 text-gray-300 h-full">Gerir o clube...</div>
-                </div>
-
-                <div 
-                  className="bg-purple-900/90 text-white text-[10px] shadow-lg rounded-lg overflow-hidden border border-purple-500 cursor-pointer hover:bg-purple-800 transition-colors group"
-                  onClick={() => setActiveTab('RANKINGS')}
-                >
-                  <div className="bg-gradient-to-r from-purple-600 to-purple-800 font-bold p-2 flex justify-between items-center relative text-xs">
-                    <span>RANKING</span>
-                    <Trophy size={14} className="text-purple-200 group-hover:scale-110 transition-transform" />
-                  </div>
-                  <div className="bg-slate-900 bg-purple-900/50 p-2 pl-3 text-gray-300 h-full">Melhores do mundo...</div>
-                </div>
-              </div>
+               </div>
             </div>
           </div>
         );
       case 'SQUAD':
         return <div className="z-20 relative bg-gray-900/95 w-full h-full"><SquadView squad={gameState.squad} setSquad={(squad) => setGameState({...gameState, squad})} /></div>;
       case 'TRANSFERS':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TransferView market={market} squad={gameState.squad} balance={gameState.balance} onBuy={handleBuy} onSell={handleSell} gameState={gameState} setGameState={setGameState} /></div>;
+        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TransferView market={market} squad={gameState.squad} balance={gameState.balance} onBuy={handleBuy} onSell={handleSell} gameState={gameState} setGameState={setGameState} setMarket={setMarket} /></div>;
       case 'SCOUTING':
         return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TransferView market={market} squad={gameState.squad} balance={gameState.balance} onBuy={handleBuy} onSell={handleSell} gameState={gameState} setGameState={setGameState} defaultTab="SCOUT" /></div>;
       case 'TRAINING':
@@ -620,6 +685,10 @@ export default function App() {
           setTimeout(() => setGameState({...gameState, messages: gameState.messages.map(m => ({...m, read: true}))}), 0);
         }
         return <div className="z-20 relative bg-gray-900/95 w-full h-full"><MessagesView messages={gameState.messages} /></div>;
+      case 'NEWSPAPER':
+        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><NewspaperView gameState={gameState} matchHistory={matchHistory} /></div>;
+      case 'STATISTICS':
+        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><StatisticsView gameState={gameState} matchHistory={matchHistory} /></div>;
       case 'TROPHY':
         return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TrophyView gameState={gameState} /></div>;
       case 'MATCH_SETUP':
@@ -756,7 +825,15 @@ export default function App() {
           
           <div className="flex-1 flex gap-2 justify-end">
             {/* Coins */}
-            <div className="bg-gradient-to-r from-orange-600 to-yellow-500 rounded flex-1 flex items-center px-1.5 py-1 shadow relative">
+            <div 
+              className="bg-gradient-to-r from-orange-600 to-yellow-500 rounded flex-1 flex items-center px-1.5 py-1 shadow relative cursor-pointer hover:opacity-90 transition-opacity"
+              onClick={() => {
+                 if (window.confirm('Deseja injetar 500.000 no fundo disponível?')) {
+                    setGameState(prev => ({ ...prev, balance: prev.balance + 500000 }));
+                 }
+              }}
+              title="Injetar Fundos"
+            >
               <div className="bg-orange-300 rounded-full p-0.5 mr-1"><Coins size={12} className="text-orange-700"/></div>
               <span className="text-xs truncate font-bold">{gameState.balance.toLocaleString()}</span>
               <div className="absolute -top-1 -right-1 bg-yellow-400 text-black text-[8px] w-3 h-3 flex items-center justify-center font-black">+</div>
@@ -783,25 +860,27 @@ export default function App() {
 
       {/* Next Game Floating Action Button (Only on Dashboard) */}
       {activeTab === 'DASHBOARD' && (
-        <div className="absolute bottom-20 left-0 w-full px-2 z-20">
+        <div className="absolute bottom-24 left-0 w-full px-4 z-20">
           <div 
-            className="bg-green-600 rounded-xl shadow-[0_4px_15px_rgba(0,0,0,0.5)] p-2 flex flex-col items-center justify-between text-white cursor-pointer border-b-4 border-green-800 hover:bg-green-500 transition-colors"
+            className="bg-blue-600 rounded-3xl shadow-xl p-2 flex flex-col items-center justify-between text-white cursor-pointer hover:bg-blue-500 transition-colors border border-blue-400/30 backdrop-blur-md"
             onClick={() => setActiveTab('MATCH_SETUP')}
           >
             <div className="w-full flex justify-between items-center px-4 py-2">
                <div className="flex items-center gap-3">
-                 <div className="w-12 h-12 bg-green-600 rounded-full border-2 border-white flex justify-center items-center text-white text-xs font-bold shadow-md">{gameState.teamName?.substring(0,3).toUpperCase() || 'CFC'}</div>
-                 <span className="font-black text-sm uppercase truncate max-w-[90px]">{gameState.teamName || 'Seu Time'}</span>
+                 <div className="w-12 h-12 bg-blue-700/50 rounded-2xl flex justify-center items-center text-white text-xs font-bold shadow-inner">{gameState.teamName?.substring(0,3).toUpperCase() || 'CFC'}</div>
+                 <span className="font-bold text-sm uppercase truncate max-w-[90px] text-blue-50">{gameState.teamName || 'Seu Time'}</span>
                </div>
                
-               <div className="flex flex-col items-center text-center">
-                  <div className="font-black text-sm text-yellow-400 flex items-center gap-1 bg-black/20 px-3 py-1 rounded-full"><Play size={14} className="fill-current" /> JOGAR</div>
-                  <div className="font-bold text-[10px] uppercase text-gray-200 mt-1">{formatDate(nextMatchDate)}</div>
+               <div className="flex flex-col items-center justify-center shrink-0 mx-2">
+                 <span className="text-[10px] text-blue-200 uppercase tracking-widest mb-1">Próximo Jogo</span>
+                 <div className="bg-white/20 p-2 rounded-xl backdrop-blur-sm shadow-inner">
+                    <Play size={20} className="text-white ml-0.5" fill="currentColor" />
+                 </div>
                </div>
                
-               <div className="flex items-center gap-3">
-                 <span className="font-black text-sm uppercase truncate max-w-[90px] text-right">{opponent[0]?.teamName || 'Oponente'}</span>
-                 <div className="w-12 h-12 bg-red-600 rounded-full border-2 border-slate-900 flex justify-center items-center text-white text-xs font-bold shadow-md">{opponent[0]?.teamName?.substring(0,3).toUpperCase() || 'OPP'}</div>
+               <div className="flex items-center gap-3 justify-end">
+                 <span className="font-bold text-sm uppercase truncate text-right max-w-[90px] text-red-50">{opponent[0]?.teamName || 'Oponente'}</span>
+                 <div className="w-12 h-12 bg-red-600/50 rounded-2xl flex justify-center items-center text-white text-xs font-bold shadow-inner">{opponent[0]?.teamName?.substring(0,3).toUpperCase() || 'OPP'}</div>
                </div>
             </div>
           </div>
@@ -809,36 +888,28 @@ export default function App() {
       )}
 
       {/* Bottom Navigation */}
-      <div className="z-30 shrink-0">
-        <div className="bg-[#1e293b] h-16 w-full flex items-center justify-around px-2 shadow-[0_-4px_10px_rgba(0,0,0,0.5)] border-t border-slate-700 relative">
-          <button onClick={() => setActiveTab('FINANCES')} className={`p-3 rounded-xl flex items-center justify-center transition-colors ${activeTab === 'FINANCES' ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-white'}`}>
-            <MapPin size={24} fill="currentColor" strokeWidth={0} />
-          </button>
-          <button onClick={() => setActiveTab('TRANSFERS')} className={`p-3 rounded-xl flex items-center justify-center transition-colors ${activeTab === 'TRANSFERS' ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-white'}`}>
-            <ArrowRightLeft size={24} strokeWidth={3} />
-          </button>
-          <button onClick={() => setActiveTab('DASHBOARD')} className={`p-3 rounded-xl flex items-center justify-center transition-colors ${activeTab === 'DASHBOARD' ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-white'}`}>
-            <Home size={32} fill="currentColor" strokeWidth={0} />
-          </button>
-          <button onClick={() => setActiveTab('SQUAD')} className={`p-3 rounded-xl flex items-center justify-center transition-colors ${activeTab === 'SQUAD' ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-white'}`}>
-            <Users size={28} fill="currentColor" strokeWidth={0} />
-          </button>
-          <button onClick={() => setActiveTab('MESSAGES')} className={`p-3 rounded-xl flex items-center justify-center relative transition-colors ${activeTab === 'MESSAGES' ? 'bg-slate-600 text-yellow-400' : 'text-yellow-500 hover:text-yellow-400'}`}>
-            <Mail size={24} fill="currentColor" strokeWidth={0} />
+      <div className="bg-slate-950/90 text-white flex justify-around items-center px-4 py-4 pb-8 relative z-30 border-t border-slate-800 backdrop-blur-xl">
+        <div className="flex w-full justify-between max-w-md mx-auto">
+          <button onClick={() => setActiveTab('MESSAGES')} className={`relative p-3 rounded-2xl flex items-center justify-center transition-all ${activeTab === 'MESSAGES' ? 'bg-blue-600/20 text-blue-400' : 'text-slate-500 hover:text-slate-300'}`}>
+            <Mail size={24} strokeWidth={2} />
             {unreadMessagesCount > 0 && (
-              <span className="absolute top-2 right-1 bg-red-600 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold shadow">
-                {unreadMessagesCount}
-              </span>
+              <span className="absolute top-2 right-2 bg-rose-500 w-3 h-3 rounded-full border-2 border-slate-950"></span>
             )}
           </button>
-        </div>
-        
-        {/* Ticker */}
-        <div className="bg-black text-yellow-500 text-xs py-1 whitespace-nowrap overflow-hidden">
-          <div className="animate-marquee inline-block font-medium">N.Arias junta-se ao Rennes de San Lorenzo num empréstimo de uma temporada... Gabriel Biel assume o Cruzeiro com o objetivo de evitar o rebaixamento... Mercado de transferências fecha em 15 dias...</div>
+          <button onClick={() => setActiveTab('TRANSFERS')} className={`p-3 rounded-2xl flex items-center justify-center transition-all ${activeTab === 'TRANSFERS' ? 'bg-blue-600/20 text-blue-400' : 'text-slate-500 hover:text-slate-300'}`}>
+            <ArrowRightLeft size={24} strokeWidth={2} />
+          </button>
+          <button onClick={() => setActiveTab('DASHBOARD')} className={`p-3 rounded-2xl flex items-center justify-center transition-all ${activeTab === 'DASHBOARD' ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20 scale-110' : 'text-slate-500 hover:text-slate-300'}`}>
+            <Home size={28} fill={activeTab === 'DASHBOARD' ? "currentColor" : "none"} strokeWidth={activeTab === 'DASHBOARD' ? 0 : 2} />
+          </button>
+          <button onClick={() => setActiveTab('SQUAD')} className={`p-3 rounded-2xl flex items-center justify-center transition-all ${activeTab === 'SQUAD' ? 'bg-blue-600/20 text-blue-400' : 'text-slate-500 hover:text-slate-300'}`}>
+            <Users size={24} strokeWidth={2} />
+          </button>
+          <button onClick={() => setActiveTab('FINANCES')} className="p-3 rounded-2xl flex items-center justify-center transition-all text-slate-500 hover:text-slate-300">
+            <Banknote size={24} strokeWidth={2} />
+          </button>
         </div>
       </div>
-      
     </div>
   );
 }

@@ -1,1 +1,1 @@
-console.log("Waiting for build...");
+console.log("Waiting for lint...");

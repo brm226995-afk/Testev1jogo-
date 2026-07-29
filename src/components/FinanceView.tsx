@@ -9,7 +9,7 @@ interface FinanceViewProps {
 }
 
 export const FinanceView = ({ gameState, setGameState, squadWage }: FinanceViewProps) => {
-  const stadiumCapacities = [0, 5000, 15000, 30000, 50000, 80000];
+  const stadiumCapacities = [0, 5000, 15000, 30000, 50000, 60000];
   const stadiumCosts = [0, 0, 50000, 150000, 300000, 600000];
   
   const currentLvl = gameState.stadiumLevel || 1;
@@ -64,9 +64,9 @@ export const FinanceView = ({ gameState, setGameState, squadWage }: FinanceViewP
   };
 
   const sponsors = [
-    { name: 'Giga Cola', goal: 'Vencer 3 partidas', pay: 100000, target: 3 },
-    { name: 'AeroLinhas', goal: 'Vencer 5 partidas', pay: 200000, target: 5 },
-    { name: 'Banco Ouro', goal: 'Vencer 10 partidas', pay: 300000, target: 10 }
+    { name: 'Giga Cola', goal: 'Paga €150.000 por cada partida jogada', pay: 150000, perMatch: true },
+    { name: 'AeroLinhas', goal: 'Vençer 5 partidas para bônus', pay: 200000 },
+    { name: 'Banco Ouro', goal: 'Vençer 10 partidas para bônus', pay: 300000 }
   ];
 
   const handleSelectSponsor = (sponsorName: string) => {
@@ -87,18 +87,22 @@ export const FinanceView = ({ gameState, setGameState, squadWage }: FinanceViewP
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <div className="bg-slate-800 p-4 rounded shadow border border-slate-700">
            <h3 className="text-sm font-bold text-blue-400 mb-4 border-b border-slate-700 pb-2 uppercase flex items-center gap-2"><Building2 size={16}/> Estádio</h3>
+           <div className="mb-4">
+              <label className="text-xs text-gray-400 block mb-1">Nome do Estádio</label>
+              <input type="text" value={gameState.stadiumName || 'Arena Principal'} onChange={(e) => setGameState({...gameState, stadiumName: e.target.value})} className="w-full bg-slate-700 border border-slate-600 rounded p-2 text-sm text-white" />
+           </div>
            <div className="mb-2 text-sm">Capacidade Atual: <span className="font-bold text-white">{capacity.toLocaleString()} lugares</span></div>
            <div className="mb-4 text-sm">Nível: {currentLvl} / 5</div>
            {currentLvl < 5 ? (
               <button 
                 onClick={handleUpgradeStadium}
                 disabled={gameState.balance < nextCost}
-                className="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-gray-600 disabled:opacity-50 text-white font-bold py-2 px-4 rounded transition-colors text-xs uppercase"
+                className="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:opacity-50 text-white font-bold py-2 px-4 rounded-xl transition-colors text-xs uppercase"
               >
                 Expandir Estádio (Custo: €{nextCost.toLocaleString()})
               </button>
            ) : (
-              <div className="text-green-400 text-sm font-bold">Estádio no Nível Máximo!</div>
+              <div className="text-green-400 text-sm font-bold bg-green-900/20 p-2 rounded-xl text-center border border-green-500/30">Estádio no Nível Máximo (60.000)!</div>
            )}
         </div>
 

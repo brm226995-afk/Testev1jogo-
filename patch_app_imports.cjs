@@ -1,14 +1,21 @@
 const fs = require('fs');
 let code = fs.readFileSync('src/App.tsx', 'utf8');
 
-code = code.replace(
-  "import { CalendarView } from './components/CalendarView';",
-  "import { CalendarView } from './components/CalendarView';\nimport { SocialView } from './components/SocialView';\nimport { BoardView } from './components/BoardView';"
-);
+const importsToAdd = `import { NewspaperView } from './components/NewspaperView';
+import { StatisticsView } from './components/StatisticsView';\n`;
 
-code = code.replace(
-  "case 'CALENDAR':\n        return <div className=\"z-20 relative bg-gray-900/95 w-full h-full\"><CalendarView matchHistory={matchHistory} currentDay={gameState.day} /></div>;",
-  "case 'CALENDAR':\n        return <div className=\"z-20 relative bg-gray-900/95 w-full h-full\"><CalendarView matchHistory={matchHistory} currentDay={gameState.day} /></div>;\n      case 'SOCIAL':\n        return <div className=\"z-20 relative bg-gray-900/95 w-full h-full\"><SocialView gameState={gameState} setGameState={setGameState} /></div>;\n      case 'BOARD':\n        return <div className=\"z-20 relative bg-gray-900/95 w-full h-full\"><BoardView gameState={gameState} setGameState={setGameState} /></div>;"
-);
+code = code.replace("import { PlayerHubView } from './components/PlayerHubView';", "import { PlayerHubView } from './components/PlayerHubView';\n" + importsToAdd);
+
+const tabsTarget = `      case 'TROPHY':
+        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TrophyView gameState={gameState} /></div>;`;
+
+const newTabs = `      case 'NEWSPAPER':
+        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><NewspaperView gameState={gameState} matchHistory={matchHistory} /></div>;
+      case 'STATISTICS':
+        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><StatisticsView gameState={gameState} matchHistory={matchHistory} /></div>;
+      case 'TROPHY':
+        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TrophyView gameState={gameState} /></div>;`;
+
+code = code.replace(tabsTarget, newTabs);
 
 fs.writeFileSync('src/App.tsx', code);

@@ -626,12 +626,14 @@ export const MatchEngine = ({ homeTeam, awayTeam, isManual, onMatchEnd, matchMin
 
         {!isPlaying && time === 0 && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60">
+            <div className="absolute inset-0 flex items-center justify-center bg-black/60">
             <button 
               onClick={startGame}
-              className="bg-green-600 hover:bg-green-500 text-white text-2xl font-black px-8 py-4 rounded-xl shadow-[0_4px_15px_rgba(0,0,0,0.5)] border-b-4 border-green-800 active:border-b-0 active:translate-y-1 transition-all uppercase"
+              className="bg-green-600 hover:bg-green-500 text-white text-2xl font-bold px-8 py-4 rounded-xl shadow-lg hover:scale-105 active:scale-95 transition-all uppercase"
             >
               Iniciar Partida
             </button>
+          </div>
           </div>
         )}
         {!isPlaying && time >= matchMinutes && (

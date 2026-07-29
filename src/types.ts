@@ -8,6 +8,7 @@ export interface FootballPlayer {
   value: number; // in $
   wage: number; // in $ per match
   teamName?: string;
+  stadiumName?: string;
   hair?: string;
   beard?: string;
   weight?: number;
