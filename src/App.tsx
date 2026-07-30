@@ -19,11 +19,12 @@ import { RankingsView } from './components/RankingsView';
 import { PlayerHubView } from './components/PlayerHubView';
 import { NewspaperView } from './components/NewspaperView';
 import { StatisticsView } from './components/StatisticsView';
+import { MatchHighlightsView } from './components/MatchHighlightsView';
 
 import { musicController } from './audio';
-import { MessageSquare, Briefcase, Trophy, Users, DollarSign, ArrowRightLeft, Play, Menu, Volume2, VolumeX, Coins, Banknote, Save, Search, Calendar, Target, ThumbsDown, ThumbsUp, Smile, MapPin, Home, Mail, Edit2 } from 'lucide-react';
+import { MessageSquare, Newspaper, Briefcase, Trophy, Users, DollarSign, ArrowRightLeft, Play, Menu, Volume2, VolumeX, Coins, Banknote, Save, Search, Calendar, Target, ThumbsDown, ThumbsUp, Smile, MapPin, Home, Mail, Edit2 } from 'lucide-react';
 
-type Tab = 'NEWSPAPER' | 'STATISTICS' | 'DASHBOARD' | 'SQUAD' | 'TRANSFERS' | 'FINANCES' | 'MATCH_SETUP' | 'PRE_MATCH_INTERVIEW' | 'MATCH_PLAY' | 'POST_MATCH_INTERVIEW' | 'MESSAGES' | 'LEAGUE' | 'CALENDAR' | 'SCOUTING' | 'FUNDS' | 'STAFF' | 'TROPHY' | 'PLAYER_HUB' | 'TRAINING' | 'SOCIAL' | 'BOARD' | 'RANKINGS';
+type Tab = 'NEWSPAPER' | 'STATISTICS' | 'DASHBOARD' | 'SQUAD' | 'TRANSFERS' | 'FINANCES' | 'MATCH_SETUP' | 'PRE_MATCH_INTERVIEW' | 'MATCH_PLAY' | 'POST_MATCH_INTERVIEW' | 'MESSAGES' | 'LEAGUE' | 'CALENDAR' | 'SCOUTING' | 'FUNDS' | 'STAFF' | 'TROPHY' | 'PLAYER_HUB' | 'TRAINING' | 'SOCIAL' | 'BOARD' | 'RANKINGS' | 'HIGHLIGHTS';
 
 const SAVE_KEY = 'retro_manager_save';
 
@@ -91,7 +92,8 @@ export default function App() {
       try { return JSON.parse(saved).opponent || generateOpponent(55); } catch (e) {}
     }
     const opp = generateOpponent(55);
-    opp[0].teamName = fictionalBrazilianTeams[0];
+    const firstOpponent = fictionalBrazilianTeams.find(t => t !== 'Seu Time') || 'Flamengo';
+    opp[0].teamName = firstOpponent;
     return opp;
   });
   const [matchHistory, setMatchHistory] = useState<MatchResult[]>(() => {
@@ -163,30 +165,44 @@ export default function App() {
 
   const squadWage = gameState.squad.reduce((acc, p) => acc + p.wage, 0);
 
-  const handleSimulateAll = () => {
-    const remaining = gameState.mode === 'COPA' ? 44 - (gameState.copaPlayed || 0) : 
-                      gameState.mode === 'COPA_TERRA' ? 70 - (gameState.copaPlayed || 0) :
-                      gameState.mode === 'OLIMPIADAS' ? 10 - (gameState.copaPlayed || 0) :
-                      38 - (gameState.league.find(t => t.name === (gameState.teamName || 'Seu Time'))?.played || 0);
+  
+  const generateEvents = (homeScore: number, awayScore: number, homeTeam: any[], oppName: string) => {
+    let evts = [];
+    let hGoals = homeScore;
+    let aGoals = awayScore;
+    for(let i=0; i<hGoals; i++) {
+        evts.push({ time: Math.floor(Math.random() * 90) + 1, type: 'GOAL', player: homeTeam[Math.floor(Math.random() * homeTeam.length)]?.name || 'Jogador', description: 'Golaço para o time da casa!' });
+    }
+    for(let i=0; i<aGoals; i++) {
+        evts.push({ time: Math.floor(Math.random() * 90) + 1, type: 'GOAL', player: oppName, description: 'Gol do adversário!' });
+    }
+    if (Math.random() > 0.5) evts.push({ time: Math.floor(Math.random() * 90) + 1, type: 'YELLOW_CARD', player: homeTeam[Math.floor(Math.random() * homeTeam.length)]?.name || 'Jogador', description: 'Falta dura.' });
+    if (Math.random() > 0.8) evts.push({ time: Math.floor(Math.random() * 90) + 1, type: 'INJURY', player: homeTeam[Math.floor(Math.random() * homeTeam.length)]?.name || 'Jogador', description: 'Caiu de mau jeito, substituição.' });
     
+    evts.sort((a,b) => a.time - b.time);
+    return evts;
+  };
+
+  const handleSimulateAll = () => {
     let tempState = JSON.parse(JSON.stringify(gameState));
+    const userTeamIdx = tempState.league.findIndex((t:any) => t.name === (tempState.teamName || 'Seu Time'));
+    const userTier = tempState.league[userTeamIdx]?.tier || 'A';
+    const remaining = 38 - (tempState.league[userTeamIdx]?.played || 0);
+    
+    if (remaining <= 0) {
+       // Start new season
+       tempState.league = tempState.league.map((t:any) => ({ ...t, played: 0, points: 0, wins: 0, draws: 0, losses: 0 }));
+       setGameState(tempState);
+       return;
+    }
     
     for (let i = 0; i < remaining; i++) {
        const squadWage = tempState.squad.reduce((acc: any, p: any) => acc + p.wage, 0);
        let newLeague = tempState.league;
        let newTrophies = tempState.trophies;
-       let newMode = tempState.mode || 'LEAGUE';
-       let newCopaPlayed = tempState.copaPlayed || 0;
        
-       const totalMatches = newMode === 'COPA' || newMode === 'COPA_TERRA' || newMode === 'OLIMPIADAS' ? newCopaPlayed : (newLeague.find((t:any) => t.name === (tempState.teamName || 'Seu Time'))?.played || 0);
-       const expectedWin = (totalMatches % 3) !== 2;
-       
-       const isWin = expectedWin;
-       const isDraw = false;
-
-       const stadiumCapacities = [0, 5000, 15000, 30000, 50000, 60000];
        const currentLvl = tempState.stadiumLevel || 1;
-       const capacity = stadiumCapacities[currentLvl];
+       const capacity = [0, 5000, 15000, 30000, 50000, 60000][currentLvl];
        const ticketPrice = tempState.ticketPrice || 50;
        const expectedAttendance = Math.floor(capacity * (1 - (ticketPrice - 20)/100));
        const matchInc = Math.max(0, Math.min(capacity, expectedAttendance)) * ticketPrice;
@@ -204,118 +220,108 @@ export default function App() {
 
        const fanPrice = tempState.fanMembershipPrice || 30;
        const fanPerks = tempState.fanMembershipPerks;
-       const expectedFans = Math.floor(capacity * 0.2 * (fanPerks ? 1.5 : 1) * (1 - (fanPrice - 20)/100));
-       const fanIncome = Math.max(0, expectedFans) * fanPrice;
-       const fanCost = fanPerks ? Math.max(0, expectedFans) * 10 : 0;
+       const fanCount = tempState.fanMembershipCount || 500;
+       const fanIncome = (fanCount * fanPrice) / 4; 
+       const fanCost = fanPerks ? fanIncome * 0.3 : 0;
+       
+       const sponsors = [
+         { name: 'Bebidas Energéticas', pay: 10000, goal: 'Ganhar o jogo' },
+         { name: 'Banco Digital', pay: 25000, goal: 'Ganhar de goleada (3+ gols)' },
+         { name: 'Bet Apostas', pay: 5000, goal: 'Apenas jogar' }
+       ];
        
        let sponsorBonus = 0;
        let newSponsorProgress = tempState.sponsorProgress || 0;
        let newActiveSponsor = tempState.activeSponsor;
        
-       if (newActiveSponsor === 'Giga Cola') {
-          sponsorBonus = 150000;
-       } else if (isWin && newActiveSponsor) {
-          newSponsorProgress++;
-          const sponsors: Record<string, { target: number, pay: number }> = { 'AeroLinhas': { target: 5, pay: 200000 }, 'Banco Ouro': { target: 10, pay: 300000 } };
-          const sponsorData = sponsors[newActiveSponsor];
-          if (sponsorData && newSponsorProgress >= sponsorData.target) {
-             sponsorBonus = sponsorData.pay;
-             newActiveSponsor = '';
-             newSponsorProgress = 0;
-          }
+       // user win logic
+       const expectedWin = Math.random() > 0.3;
+       const isWin = expectedWin;
+       const isDraw = !isWin && Math.random() > 0.5;
+
+       if (newActiveSponsor) {
+          if (newActiveSponsor === 'Giga Cola' || newActiveSponsor === 'Giga Coca') {
+             sponsorBonus = 150000;
+          } else if (newActiveSponsor === 'AeroLinhas' && isWin) {
+             newSponsorProgress += 1;
+             if (newSponsorProgress >= 5) { sponsorBonus = 200000; newActiveSponsor = undefined; newSponsorProgress = 0; }
+          } else if (newActiveSponsor === 'Banco Ouro' && isWin) {
+             newSponsorProgress += 1;
+             if (newSponsorProgress >= 10) { sponsorBonus = 300000; newActiveSponsor = undefined; newSponsorProgress = 0; }
+          } else if (newActiveSponsor === 'Bet Apostas') { sponsorBonus = 5000; newActiveSponsor = undefined; }
+          else if (newActiveSponsor === 'Bebidas Energéticas' && isWin) { sponsorBonus = 10000; newActiveSponsor = undefined; }
+          else if (newActiveSponsor === 'Banco Digital' && isWin && Math.random() > 0.5) { sponsorBonus = 25000; newActiveSponsor = undefined; }
        }
        
        const profit = matchInc + shirtIncome + fanIncome + kitBonus + sponsorBonus - squadWage - fanCost - (currentLvl * 500);
 
-       if (newMode === 'LEAGUE') {
-         newLeague = newLeague.map((team:any) => {
-           const userTier = tempState.league.find((t:any) => t.name === (tempState.teamName || 'Seu Time'))?.tier || 'A';
-           if (team.tier !== userTier) return team;
-           
-           if (team.name === (tempState.teamName || 'Seu Time')) {
-             return { ...team, played: team.played + 1, points: team.points + (isWin ? 3 : isDraw ? 1 : 0), wins: team.wins + (isWin ? 1 : 0), draws: team.draws + (isDraw ? 1 : 0), losses: team.losses + (!isWin && !isDraw ? 1 : 0) };
-           } else {
-             const isWinBot = Math.random() > 0.5;
-             const isDrawBot = !isWinBot && Math.random() > 0.5;
-             return { ...team, played: team.played + 1, points: team.points + (isWinBot ? 3 : isDrawBot ? 1 : 0), wins: team.wins + (isWinBot ? 1 : 0), draws: team.draws + (isDrawBot ? 1 : 0), losses: team.losses + (!isWinBot && !isDrawBot ? 1 : 0) };
-           }
-         });
-
-         const userTeamData = newLeague.find((t:any) => t.name === (tempState.teamName || 'Seu Time'));
-         if (userTeamData && userTeamData.played >= 38) {
-           const leagueA = newLeague.filter((t:any) => t.tier === 'A').sort((a:any, b:any) => b.points - a.points);
-           if (leagueA[0].name === (tempState.teamName || 'Seu Time')) { 
-              newTrophies.push(`Campeão Série A (Ano ${Math.floor(tempState.day/38) + 1}) - ${leagueA[0].points} pts`);
-           }
-           newLeague = newLeague.map((t:any) => ({ ...t, played: 0, points: 0, wins: 0, draws: 0, losses: 0 }));
-           newMode = 'COPA';
-           newCopaPlayed = 0;
+       newLeague = newLeague.map((team:any) => {
+         if (team.tier !== userTier) return team;
+         if (team.name === (tempState.teamName || 'Seu Time')) {
+           return { ...team, played: team.played + 1, points: team.points + (isWin ? 3 : isDraw ? 1 : 0), wins: team.wins + (isWin ? 1 : 0), draws: team.draws + (isDraw ? 1 : 0), losses: team.losses + (!isWin && !isDraw ? 1 : 0) };
          } else {
-           newLeague.sort((a:any, b:any) => b.points - a.points);
+           const otherWin = Math.random() > 0.6;
+           const otherDraw = !otherWin && Math.random() > 0.5;
+           return { ...team, played: team.played + 1, points: team.points + (otherWin ? 3 : otherDraw ? 1 : 0), wins: team.wins + (otherWin ? 1 : 0), draws: team.draws + (otherDraw ? 1 : 0), losses: team.losses + (!otherWin && !otherDraw ? 1 : 0) };
          }
-       } else if (newMode === 'COPA') {
-         newCopaPlayed += 1;
-         if (newCopaPlayed >= 44) {
-            if (isWin) newTrophies.push(`Copa do Fundo (Ano ${Math.floor(tempState.day/82) + 1})`);
-            newMode = 'COPA_TERRA';
-            newCopaPlayed = 0;
-         }
-       } else if (newMode === 'COPA_TERRA') {
-         newCopaPlayed += 1;
-         if (newCopaPlayed >= 70) {
-            if (isWin) newTrophies.push(`Copa da Terra (Ano ${Math.floor(tempState.day/82) + 1})`);
-            newMode = 'OLIMPIADAS';
-            newCopaPlayed = 0;
-         }
-       } else if (newMode === 'OLIMPIADAS') {
-         newCopaPlayed += 1;
-         if (newCopaPlayed >= 10) {
-            if (isWin) newTrophies.push(`Medalha de Ouro Olímpica (Ano ${Math.floor(tempState.day/82) + 1})`);
-            newMode = 'LEAGUE';
-            newCopaPlayed = 0;
-         }
-       }
+       });
 
+       newLeague.sort((a:any, b:any) => b.points - a.points);
+       
        tempState = {
          ...tempState,
+         balance: tempState.balance + profit,
+         day: tempState.day + 1,
          league: newLeague,
          trophies: newTrophies,
-         mode: newMode,
-         copaPlayed: newCopaPlayed,
-         day: tempState.day + 1,
-         balance: tempState.balance + profit,
+         mode: 'LEAGUE',
          sponsorProgress: newSponsorProgress,
          activeSponsor: newActiveSponsor
        };
     }
+    
+    // Do NOT reset league points here so the user can see the final table!
+    // We just set next opponent. 
+    // Also generate a match result for the history so they can see the final highlights? 
+    // Actually SIMULAR TODAS skips match history generation for all those games to keep it fast, but we can just update the league table.
+    
     setGameState(tempState);
     setActiveTab('DASHBOARD');
   };
-
-  const handleMatchEnd = (result: any) => {
+const handleMatchEnd = (result: any) => {
     let newLeague = [...gameState.league];
     let newTrophies = [...gameState.trophies];
-    let newMode = gameState.mode || 'LEAGUE';
-    let newCopaPlayed = gameState.copaPlayed || 0;
-
-    const totalMatches = newMode === 'COPA' || newMode === 'COPA_TERRA' || newMode === 'OLIMPIADAS' ? newCopaPlayed : (newLeague.find(t => t.name === (gameState.teamName || 'Seu Time'))?.played || 0);
-    const expectedWin = (totalMatches % 3) !== 2;
     
-    if (expectedWin && result.homeScore <= result.awayScore) {
-       result.homeScore = result.awayScore + 1 + Math.floor(Math.random() * 3);
-    } else if (!expectedWin && result.homeScore >= result.awayScore) {
-       result.awayScore = result.homeScore + 1 + Math.floor(Math.random() * 2);
-    }
+    const userTeamIdx = newLeague.findIndex(t => t.name === (gameState.teamName || 'Seu Time'));
+    const userTeam = newLeague[userTeamIdx];
+    const userTier = userTeam?.tier || 'A';
+    const totalMatches = userTeam?.played || 0;
+    
+    // If season is already over (38 games), reset for new season BEFORE recording this match!
+    if (totalMatches >= 38) {
+       const leagueA = newLeague.filter(t => t.tier === 'A').sort((a, b) => b.points - a.points);
+       const leagueB = newLeague.filter(t => t.tier === 'B').sort((a, b) => b.points - a.points);
+       
+       if (leagueA[0].name === (gameState.teamName || 'Seu Time')) {
+          newTrophies.push(`Campeão Série A (Ano ${Math.floor(gameState.day/38) + 1}) - ${leagueA[0].points} pts`);
+       } else if (leagueB[0].name === (gameState.teamName || 'Seu Time')) {
+          newTrophies.push(`Campeão Série B (Ano ${Math.floor(gameState.day/38) + 1}) - ${leagueB[0].points} pts`);
+       }
 
-    setMatchHistory(prev => [...prev, result]);
+       const relegatedFromA = leagueA.slice(-4);
+       const promotedFromB = leagueB.slice(0, 3);
+       relegatedFromA.forEach(t => t.tier = 'B');
+       promotedFromB.forEach(t => t.tier = 'A');
+       
+       newLeague = newLeague.map(t => ({ ...t, played: 0, points: 0, wins: 0, draws: 0, losses: 0 }));
+    }
 
     const isWin = result.homeScore > result.awayScore;
     const isDraw = result.homeScore === result.awayScore;
-    
+
     const squadWage = gameState.squad.reduce((acc, p) => acc + p.wage, 0);
-    const stadiumCapacities = [0, 5000, 15000, 30000, 50000, 60000];
     const currentLvl = gameState.stadiumLevel || 1;
-    const capacity = stadiumCapacities[currentLvl];
+    const capacity = [0, 5000, 15000, 30000, 50000, 60000][currentLvl];
     const ticketPrice = gameState.ticketPrice || 50;
     const expectedAttendance = Math.floor(capacity * (1 - (ticketPrice - 20)/100));
     const matchInc = Math.max(0, Math.min(capacity, expectedAttendance)) * ticketPrice;
@@ -333,118 +339,67 @@ export default function App() {
 
     const fanPrice = gameState.fanMembershipPrice || 30;
     const fanPerks = gameState.fanMembershipPerks;
-    const expectedFans = Math.floor(capacity * 0.2 * (fanPerks ? 1.5 : 1) * (1 - (fanPrice - 20)/100));
-    const fanIncome = Math.max(0, expectedFans) * fanPrice;
-    const fanCost = fanPerks ? Math.max(0, expectedFans) * 10 : 0;
-    
+    const fanCount = gameState.fanMembershipCount || 500;
+    const fanIncome = (fanCount * fanPrice) / 4; 
+    const fanCost = fanPerks ? fanIncome * 0.3 : 0;
+
     let sponsorBonus = 0;
     let newSponsorProgress = gameState.sponsorProgress || 0;
     let newActiveSponsor = gameState.activeSponsor;
-    
-    if (newActiveSponsor === 'Giga Cola') {
-       sponsorBonus = 150000;
-    } else if (isWin && newActiveSponsor) {
-       newSponsorProgress++;
-       const sponsors: Record<string, { target: number, pay: number }> = { 'AeroLinhas': { target: 5, pay: 200000 }, 'Banco Ouro': { target: 10, pay: 300000 } };
-       const sponsorData = sponsors[newActiveSponsor];
-       if (sponsorData && newSponsorProgress >= sponsorData.target) {
-          sponsorBonus = sponsorData.pay;
-          newActiveSponsor = '';
-          newSponsorProgress = 0;
-       }
+
+    if (newActiveSponsor) {
+       if (newActiveSponsor === 'Giga Cola' || newActiveSponsor === 'Giga Coca') {
+          sponsorBonus = 150000; // Paga €150.000 por cada partida jogada!
+       } else if (newActiveSponsor === 'AeroLinhas' && isWin) {
+          newSponsorProgress += 1;
+          if (newSponsorProgress >= 5) { sponsorBonus = 200000; newActiveSponsor = undefined; newSponsorProgress = 0; }
+       } else if (newActiveSponsor === 'Banco Ouro' && isWin) {
+          newSponsorProgress += 1;
+          if (newSponsorProgress >= 10) { sponsorBonus = 300000; newActiveSponsor = undefined; newSponsorProgress = 0; }
+       } else if (newActiveSponsor === 'Bet Apostas') { sponsorBonus = 5000; newActiveSponsor = undefined; }
+       else if (newActiveSponsor === 'Bebidas Energéticas' && isWin) { sponsorBonus = 10000; newActiveSponsor = undefined; }
+       else if (newActiveSponsor === 'Banco Digital' && (result.homeScore - result.awayScore >= 3)) { sponsorBonus = 25000; newActiveSponsor = undefined; }
     }
 
     const profit = matchInc + shirtIncome + fanIncome + kitBonus + sponsorBonus - squadWage - fanCost - (currentLvl * 500);
 
-    if (newMode === 'LEAGUE') {
-      newLeague = newLeague.map(team => {
-        const userTier = gameState.league.find(t => t.name === (gameState.teamName || 'Seu Time'))?.tier || 'A';
-        if (team.tier !== userTier) return team;
-        
-        if (team.name === (gameState.teamName || 'Seu Time')) {
-          return {
-            ...team,
-            played: team.played + 1,
-            points: team.points + (isWin ? 3 : isDraw ? 1 : 0),
-            wins: team.wins + (isWin ? 1 : 0),
-            draws: team.draws + (isDraw ? 1 : 0),
-            losses: team.losses + (!isWin && !isDraw ? 1 : 0)
-          };
-        } else if (team.name === opponent[0]?.teamName) {
-          return {
-            ...team,
-            played: team.played + 1,
-            points: team.points + (!isWin && !isDraw ? 3 : isDraw ? 1 : 0),
-            wins: team.wins + (!isWin && !isDraw ? 1 : 0),
-            draws: team.draws + (isDraw ? 1 : 0),
-            losses: team.losses + (isWin ? 1 : 0)
-          };
-        } else {
-          const otherWin = Math.random() > 0.6;
-          const otherDraw = !otherWin && Math.random() > 0.5;
-          return {
-            ...team,
-            played: team.played + 1,
-            points: team.points + (otherWin ? 3 : otherDraw ? 1 : 0),
-            wins: team.wins + (otherWin ? 1 : 0),
-            draws: team.draws + (otherDraw ? 1 : 0),
-            losses: team.losses + (!otherWin && !otherDraw ? 1 : 0)
-          };
-        }
-      });
-
-      const userTeamData = newLeague.find(t => t.name === (gameState.teamName || 'Seu Time'));
-      if (userTeamData && userTeamData.played >= 38) {
-        const leagueA = newLeague.filter(t => t.tier === 'A').sort((a, b) => b.points - a.points);
-        const leagueB = newLeague.filter(t => t.tier === 'B').sort((a, b) => b.points - a.points);
-        
-        if (leagueA[0].points >= 89 && leagueA[0].name === (gameState.teamName || 'Seu Time')) { 
-           newTrophies.push(`Campeão Série A (Ano ${Math.floor(gameState.day/38) + 1}) - ${leagueA[0].points} pts`);
-        }
-        if (leagueB[0].points >= 89 && leagueB[0].name === (gameState.teamName || 'Seu Time')) { 
-           newTrophies.push(`Campeão Série B (Ano ${Math.floor(gameState.day/38) + 1}) - ${leagueB[0].points} pts`);
-        }
-
-        const relegatedFromA = leagueA.slice(-4);
-        const promotedFromB = leagueB.slice(0, 3);
-        relegatedFromA.forEach(t => t.tier = 'B');
-        promotedFromB.forEach(t => t.tier = 'A');
-        
-        newLeague = newLeague.map(t => ({ ...t, played: 0, points: 0, wins: 0, draws: 0, losses: 0 }));
-        newMode = 'COPA';
-        newCopaPlayed = 0;
+    newLeague = newLeague.map(team => {
+      if (team.tier !== userTier) return team;
+      
+      if (team.name === (gameState.teamName || 'Seu Time')) {
+        return {
+          ...team,
+          played: team.played + 1,
+          points: team.points + (isWin ? 3 : isDraw ? 1 : 0),
+          wins: team.wins + (isWin ? 1 : 0),
+          draws: team.draws + (isDraw ? 1 : 0),
+          losses: team.losses + (!isWin && !isDraw ? 1 : 0)
+        };
+      } else if (team.name === result.opponentName) {
+        return {
+          ...team,
+          played: team.played + 1,
+          points: team.points + (!isWin && !isDraw ? 3 : isDraw ? 1 : 0),
+          wins: team.wins + (!isWin && !isDraw ? 1 : 0),
+          draws: team.draws + (isDraw ? 1 : 0),
+          losses: team.losses + (isWin ? 1 : 0)
+        };
       } else {
-        newLeague.sort((a, b) => b.points - a.points);
+        const otherWin = Math.random() > 0.6;
+        const otherDraw = !otherWin && Math.random() > 0.5;
+        return {
+          ...team,
+          played: team.played + 1,
+          points: team.points + (otherWin ? 3 : otherDraw ? 1 : 0),
+          wins: team.wins + (otherWin ? 1 : 0),
+          draws: team.draws + (otherDraw ? 1 : 0),
+          losses: team.losses + (!otherWin && !otherDraw ? 1 : 0)
+        };
       }
-    } else if (newMode === 'COPA') {
-      newCopaPlayed += 1;
-      if (newCopaPlayed >= 44) {
-         if (isWin) {
-            newTrophies.push(`Copa do Fundo (Ano ${Math.floor(gameState.day/82) + 1})`);
-         }
-         newMode = 'COPA_TERRA';
-         newCopaPlayed = 0;
-      }
-    } else if (newMode === 'COPA_TERRA') {
-      newCopaPlayed += 1;
-      if (newCopaPlayed >= 70) {
-         if (isWin) {
-           newTrophies.push(`Copa da Terra (Ano ${Math.floor(gameState.day/82) + 1})`);
-         }
-         newMode = 'OLIMPIADAS';
-         newCopaPlayed = 0;
-      }
-    } else if (newMode === 'OLIMPIADAS') {
-      newCopaPlayed += 1;
-      if (newCopaPlayed >= 10) {
-         if (isWin) {
-           newTrophies.push(`Medalha de Ouro Olímpica (Ano ${Math.floor(gameState.day/82) + 1})`);
-         }
-         newMode = 'LEAGUE';
-         newCopaPlayed = 0;
-      }
-    }
+    });
 
+    newLeague.sort((a, b) => b.points - a.points);
+    
     let newMessages = [...gameState.messages];
     if (isWin) {
       const newPlayer = generatePlayer(70 + Math.random() * 10);
@@ -496,26 +451,13 @@ export default function App() {
       league: newLeague,
       trophies: newTrophies,
       messages: newMessages,
-      mode: newMode,
-      copaPlayed: newCopaPlayed,
       sponsorProgress: newSponsorProgress,
       activeSponsor: newActiveSponsor
     }));
 
-    let nextOpponentName = '';
-    if (newMode === 'COPA') {
-       const fictionalCopaTeams = ['Vampires FC', 'Werewolves SC', 'Zombie United', 'Ghost Town FC'];
-       nextOpponentName = fictionalCopaTeams[(gameState.day % fictionalCopaTeams.length)];
-    } else if (newMode === 'COPA_TERRA') {
-       const earthTeams = ['Estrela Azul FC', 'Galaxy Clube', 'Meteoros FC', 'Cometas SC', 'Orbital United', 'Cosmic City', 'Lunar Rovers FC'];
-       nextOpponentName = earthTeams[(gameState.day % earthTeams.length)];
-    } else if (newMode === 'OLIMPIADAS') {
-       const olympicTeams = ['Seleção Branca', 'Seleção Azul', 'Seleção Vermelha', 'Seleção Amarela', 'Seleção Verde'];
-       nextOpponentName = olympicTeams[(gameState.day % olympicTeams.length)];
-    } else {
-       const fictionalBrazilianTeams = ['Flamengo', 'Palmeiras', 'São Paulo', 'Corinthians', 'Fluminense', 'Grêmio', 'Atlético Mineiro', 'Internacional', 'Cruzeiro', 'Santos', 'Botafogo', 'Vasco', 'Athletico-PR', 'Bahia', 'Fortaleza', 'Ceará', 'Goiás', 'Coritiba', 'Sport', 'Vitória'];
-       nextOpponentName = fictionalBrazilianTeams[(gameState.day % fictionalBrazilianTeams.length)];
-    }
+    const oppTier = newLeague.find(t => t.name === (gameState.teamName || 'Seu Time'))?.tier || 'A';
+    const possibleOpponents = newLeague.filter(t => t.tier === oppTier && t.name !== (gameState.teamName || 'Seu Time'));
+    const nextOpponentName = possibleOpponents[Math.floor(Math.random() * possibleOpponents.length)]?.name || 'Oponente';
     const opp = generateOpponent(Math.min(90, 55 + gameState.day));
     opp[0].teamName = nextOpponentName;
     setOpponent(opp);
@@ -658,33 +600,31 @@ export default function App() {
           </div>
         );
       case 'SQUAD':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><SquadView squad={gameState.squad} setSquad={(squad) => setGameState({...gameState, squad})} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><SquadView squad={gameState.squad} setSquad={(squad) => setGameState({...gameState, squad})} /></div>;
       case 'TRANSFERS':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TransferView market={market} squad={gameState.squad} balance={gameState.balance} onBuy={handleBuy} onSell={handleSell} gameState={gameState} setGameState={setGameState} setMarket={setMarket} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><TransferView market={market} squad={gameState.squad} balance={gameState.balance} onBuy={handleBuy} onSell={handleSell} gameState={gameState} setGameState={setGameState} setMarket={setMarket} /></div>;
       case 'SCOUTING':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TransferView market={market} squad={gameState.squad} balance={gameState.balance} onBuy={handleBuy} onSell={handleSell} gameState={gameState} setGameState={setGameState} defaultTab="SCOUT" /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><TransferView market={market} squad={gameState.squad} balance={gameState.balance} onBuy={handleBuy} onSell={handleSell} gameState={gameState} setGameState={setGameState} defaultTab="SCOUT" /></div>;
       case 'TRAINING':
         return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TrainingView gameState={gameState} setGameState={setGameState} /></div>;
       case 'FINANCES':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><FinanceView gameState={gameState} setGameState={setGameState} squadWage={squadWage} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><FinanceView gameState={gameState} setGameState={setGameState} squadWage={squadWage} /></div>;
+      case 'HIGHLIGHTS':
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><MatchHighlightsView gameState={gameState} matchHistory={matchHistory} /></div>;
       case 'LEAGUE':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><LeagueView gameState={gameState} setGameState={setGameState} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><LeagueView gameState={gameState} setGameState={setGameState} /></div>;
       case 'CALENDAR':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><CalendarView matchHistory={matchHistory} currentDay={gameState.day} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><CalendarView matchHistory={matchHistory} currentDay={gameState.day} /></div>;
       case 'SOCIAL':
         return <div className="z-20 relative bg-gray-900/95 w-full h-full"><SocialView gameState={gameState} setGameState={setGameState} /></div>;
             case 'RANKINGS':
         return <div className="z-20 relative bg-gray-900/95 w-full h-full"><RankingsView gameState={gameState} /></div>;
       case 'BOARD':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><BoardView gameState={gameState} setGameState={setGameState} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><BoardView gameState={gameState} setGameState={setGameState} /></div>;
       case 'STAFF':
         return <div className="z-20 relative bg-gray-900/95 w-full h-full"><StaffView gameState={gameState} setGameState={setGameState} /></div>;
       case 'MESSAGES':
-        // Mark as read when opened
-        if (gameState.messages.some(m => !m.read)) {
-          setTimeout(() => setGameState({...gameState, messages: gameState.messages.map(m => ({...m, read: true}))}), 0);
-        }
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><MessagesView messages={gameState.messages} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><MessagesView messages={gameState.messages} setGameState={setGameState} /></div>;
       case 'NEWSPAPER':
         return <div className="z-20 relative bg-gray-900/95 w-full h-full"><NewspaperView gameState={gameState} matchHistory={matchHistory} /></div>;
       case 'STATISTICS':
@@ -739,6 +679,38 @@ export default function App() {
                 <div className="flex flex-col text-left">
                   <span className="text-xl font-black tracking-widest text-white">SIMULAÇÃO</span>
                   <span className="text-xs text-green-300/80 uppercase font-bold mt-1">Assistir como Treinador</span>
+                </div>
+              </button>
+              
+              <button 
+                onClick={() => {
+                   const hScore = Math.floor(Math.random() * 4);
+                   const aScore = Math.floor(Math.random() * 3);
+                   handleMatchEnd({ homeScore: hScore, awayScore: aScore, opponentName: opponent[0]?.teamName || 'Oponente' });
+                }}
+                className="relative overflow-hidden bg-gradient-to-r from-blue-900 to-cyan-900 hover:from-blue-800 hover:to-cyan-800 p-5 rounded-2xl shadow-xl flex items-center gap-4 transition-transform hover:-translate-y-1 cursor-pointer border border-blue-400/30 group"
+              >
+                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-colors"></div>
+                <div className="bg-blue-500/20 p-3 rounded-xl border border-blue-400/30 group-hover:scale-110 transition-transform">
+                  <Play size={28} className="text-blue-300" />
+                </div>
+                <div className="flex flex-col text-left">
+                  <span className="text-xl font-black tracking-widest text-white">SIMULAÇÃO RÁPIDA</span>
+                  <span className="text-xs text-blue-300/80 uppercase font-bold mt-1">Resultado Imediato</span>
+                </div>
+              </button>
+              
+              <button 
+                onClick={() => handleSimulateAll()}
+                className="relative overflow-hidden bg-gradient-to-r from-purple-900 to-pink-900 hover:from-purple-800 hover:to-pink-800 p-5 rounded-2xl shadow-xl flex items-center gap-4 transition-transform hover:-translate-y-1 cursor-pointer border border-purple-400/30 group"
+              >
+                <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-colors"></div>
+                <div className="bg-purple-500/20 p-3 rounded-xl border border-purple-400/30 group-hover:scale-110 transition-transform">
+                  <Play size={28} className="text-purple-300" />
+                </div>
+                <div className="flex flex-col text-left">
+                  <span className="text-xl font-black tracking-widest text-white">SIMULAR TODAS</span>
+                  <span className="text-xs text-purple-300/80 uppercase font-bold mt-1">Finalizar Campeonato</span>
                 </div>
               </button>
               <button 
@@ -872,7 +844,7 @@ export default function App() {
                </div>
                
                <div className="flex flex-col items-center justify-center shrink-0 mx-2">
-                 <span className="text-[10px] text-blue-200 uppercase tracking-widest mb-1">Próximo Jogo</span>
+                 <span className="text-[10px] text-blue-200 uppercase tracking-widest mb-1">Campeonato - Rodada {(gameState.league.find(t => t.name === (gameState.teamName || 'Seu Time'))?.played || 0) + 1}</span>
                  <div className="bg-white/20 p-2 rounded-xl backdrop-blur-sm shadow-inner">
                     <Play size={20} className="text-white ml-0.5" fill="currentColor" />
                  </div>
@@ -905,8 +877,11 @@ export default function App() {
           <button onClick={() => setActiveTab('SQUAD')} className={`p-3 rounded-2xl flex items-center justify-center transition-all ${activeTab === 'SQUAD' ? 'bg-blue-600/20 text-blue-400' : 'text-slate-500 hover:text-slate-300'}`}>
             <Users size={24} strokeWidth={2} />
           </button>
-          <button onClick={() => setActiveTab('FINANCES')} className="p-3 rounded-2xl flex items-center justify-center transition-all text-slate-500 hover:text-slate-300">
+          <button onClick={() => setActiveTab('FINANCES')} className={`p-3 rounded-2xl flex items-center justify-center transition-all ${activeTab === 'FINANCES' ? 'bg-blue-600/20 text-blue-400' : 'text-slate-500 hover:text-slate-300'}`}>
             <Banknote size={24} strokeWidth={2} />
+          </button>
+          <button onClick={() => setActiveTab('HIGHLIGHTS')} className={`p-3 rounded-2xl flex items-center justify-center transition-all ${activeTab === 'HIGHLIGHTS' ? 'bg-blue-600/20 text-blue-400' : 'text-slate-500 hover:text-slate-300'}`}>
+            <Newspaper size={24} strokeWidth={2} />
           </button>
         </div>
       </div>

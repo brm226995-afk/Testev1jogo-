@@ -50,6 +50,7 @@ export interface GameState {
   squad: FootballPlayer[];
   managerName: string;
   teamName: string;
+  stadiumName?: string;
   messages: Message[];
   league: LeagueTeam[];
   trophies: string[];
@@ -67,7 +68,10 @@ export interface GameState {
   stadiumLevel?: number;
   ticketPrice?: number;
   activeSponsor?: string;
+  isDirector?: boolean;
+  president?: { name: string, age: number, salary: number, termMonths: number };
   sponsorProgress?: number;
+  fundsRequestedDay?: number;
   nationalPlayerId?: string;
   kitSupplier?: string;
   shirtPrice?: number;
@@ -80,4 +84,5 @@ export interface MatchResult {
   homeScore: number;
   awayScore: number;
   opponentName: string;
+  events?: { time: number, type: 'GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'INJURY', player: string, description: string }[];
 }
