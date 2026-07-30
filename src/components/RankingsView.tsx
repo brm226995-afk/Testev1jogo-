@@ -1,5 +1,5 @@
 import { GameState } from '../types';
-import { Globe, Award, Star } from 'lucide-react';
+import { Globe, Award, Star, Trophy } from 'lucide-react';
 import { fictionalBrazilianTeams, fictionalBrazilianTeamsB, fictionalCopaTeams } from '../data';
 
 export const RankingsView = ({ gameState }: { gameState: GameState }) => {
@@ -35,63 +35,114 @@ export const RankingsView = ({ gameState }: { gameState: GameState }) => {
   ];
 
   return (
-    <div className="p-4 bg-gray-900 h-full overflow-y-auto text-white pb-24">
-      <h2 className="text-2xl font-black text-yellow-400 mb-6 uppercase border-b-2 border-yellow-500 pb-2">Ranking Global</h2>
+    <div className="p-4 sm:p-6 bg-slate-50 h-full overflow-y-auto text-slate-900 pb-28">
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6">
+        <span className="p-2.5 bg-amber-100 text-amber-800 rounded-2xl shadow-sm">
+          <Trophy size={22} />
+        </span>
+        <div>
+          <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Ranking Global</h2>
+          <p className="text-xs text-slate-500 font-medium">Classificação internacional de clubes, técnicos e lendas.</p>
+        </div>
+      </div>
       
       <div className="space-y-6">
         {/* Club Ranking */}
-        <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-lg">
-          <h3 className="font-black text-blue-400 mb-4 flex items-center gap-2 uppercase"><Globe size={18}/> Ranking Mundial de Clubes</h3>
-          <div className="space-y-1">
-            {clubRanking.slice(0, 10).map((club, idx) => (
-              <div key={club.name} className={`flex justify-between items-center p-2 rounded ${club.name === (gameState.teamName || 'Seu Time') ? 'bg-blue-900 border border-blue-500 font-bold' : 'bg-slate-900'}`}>
-                <div className="flex gap-3">
-                  <span className="text-gray-400 w-4 text-right">{idx + 1}</span>
-                  <span className={`${club.name === (gameState.teamName || 'Seu Time') ? 'text-white' : 'text-gray-300'}`}>{club.name}</span>
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+          <h3 className="font-black text-sm text-emerald-800 mb-4 flex items-center gap-2 uppercase tracking-wide border-b border-slate-100 pb-2">
+            <Globe size={18} className="text-emerald-600"/> Ranking Mundial de Clubes
+          </h3>
+          <div className="space-y-1.5">
+            {clubRanking.slice(0, 10).map((club, idx) => {
+              const isUserTeam = club.name === (gameState.teamName || 'Seu Time');
+              return (
+                <div 
+                  key={club.name} 
+                  className={`flex justify-between items-center p-3 rounded-2xl transition-all ${
+                    isUserTeam 
+                      ? 'bg-emerald-50 border border-emerald-300 font-black text-slate-900' 
+                      : 'bg-slate-50 border border-slate-100 text-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className={`w-5 text-right font-black text-xs ${isUserTeam ? 'text-emerald-700' : 'text-slate-400'}`}>
+                      {idx + 1}
+                    </span>
+                    <span className={`text-sm font-extrabold ${isUserTeam ? 'text-emerald-900' : 'text-slate-800'}`}>
+                      {club.name}
+                    </span>
+                  </div>
+                  <span className="text-emerald-700 text-xs font-black bg-emerald-100/60 px-2.5 py-1 rounded-xl">
+                    {Math.floor(club.points).toLocaleString()} pts
+                  </span>
                 </div>
-                <span className="text-blue-400 text-xs font-bold">{Math.floor(club.points).toLocaleString()} pts</span>
-              </div>
-            ))}
-            <div className="text-center text-gray-500 text-xs pt-2">Exibindo Top 10 Mundial</div>
+              );
+            })}
+            <div className="text-center text-slate-400 text-xs font-semibold pt-2">Exibindo Top 10 Mundial</div>
           </div>
         </div>
 
         {/* Coach Ranking */}
-        <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-lg">
-          <h3 className="font-black text-green-400 mb-4 flex items-center gap-2 uppercase"><Award size={18}/> Ranking de Treinadores</h3>
-          <div className="space-y-1">
-            {coachRanking.map((coach, idx) => (
-              <div key={coach.name} className={`flex justify-between items-center p-2 rounded ${coach.name === (gameState.managerName || 'Você') ? 'bg-green-900 border border-green-500 font-bold' : 'bg-slate-900'}`}>
-                <div className="flex gap-3">
-                  <span className="text-gray-400 w-4 text-right">{idx + 1}</span>
-                  <span className={`${coach.name === (gameState.managerName || 'Você') ? 'text-white' : 'text-gray-300'}`}>{coach.name}</span>
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+          <h3 className="font-black text-sm text-slate-900 mb-4 flex items-center gap-2 uppercase tracking-wide border-b border-slate-100 pb-2">
+            <Award size={18} className="text-emerald-600"/> Ranking de Treinadores
+          </h3>
+          <div className="space-y-1.5">
+            {coachRanking.map((coach, idx) => {
+              const isUserCoach = coach.name === (gameState.managerName || 'Você');
+              return (
+                <div 
+                  key={coach.name} 
+                  className={`flex justify-between items-center p-3 rounded-2xl transition-all ${
+                    isUserCoach 
+                      ? 'bg-emerald-50 border border-emerald-300 font-black text-slate-900' 
+                      : 'bg-slate-50 border border-slate-100 text-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className={`w-5 text-right font-black text-xs ${isUserCoach ? 'text-emerald-700' : 'text-slate-400'}`}>
+                      {idx + 1}
+                    </span>
+                    <span className={`text-sm font-extrabold ${isUserCoach ? 'text-emerald-900' : 'text-slate-800'}`}>
+                      {coach.name}
+                    </span>
+                  </div>
+                  <span className="text-emerald-700 text-xs font-black bg-emerald-100/60 px-2.5 py-1 rounded-xl">
+                    {Math.floor(coach.points).toLocaleString()} pts
+                  </span>
                 </div>
-                <span className="text-green-400 text-xs font-bold">{Math.floor(coach.points).toLocaleString()} pts</span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         {/* Hall of Fame */}
-        <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-lg">
-          <h3 className="font-black text-yellow-500 mb-4 flex items-center gap-2 uppercase"><Star size={18}/> Hall da Fama</h3>
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+          <h3 className="font-black text-sm text-amber-700 mb-4 flex items-center gap-2 uppercase tracking-wide border-b border-slate-100 pb-2">
+            <Star size={18} className="text-amber-500"/> Hall da Fama do Futebol
+          </h3>
           <div className="space-y-2">
             {hallOfFame.map(legend => (
-              <div key={legend.name} className="flex justify-between items-center bg-slate-900 p-3 rounded-lg border-l-4 border-yellow-500">
+              <div key={legend.name} className="flex justify-between items-center bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
                 <div>
-                  <div className="font-black text-white">{legend.name}</div>
-                  <div className="text-xs text-yellow-500 font-bold">{legend.desc}</div>
+                  <div className="font-black text-slate-900 text-sm">{legend.name}</div>
+                  <div className="text-xs text-amber-600 font-bold">{legend.desc}</div>
                 </div>
-                <div className="text-gray-500 font-bold text-sm bg-slate-800 px-2 py-1 rounded">Classe de {legend.year}</div>
+                <div className="text-slate-600 font-extrabold text-xs bg-white px-3 py-1 rounded-xl border border-slate-200 shadow-sm">
+                  Classe de {legend.year}
+                </div>
               </div>
             ))}
             {gameState.trophies.length >= 10 && (
-              <div className="flex justify-between items-center bg-gradient-to-r from-yellow-900 to-slate-900 p-3 rounded-lg border-l-4 border-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.3)] animate-pulse">
+              <div className="flex justify-between items-center bg-gradient-to-r from-amber-500 to-amber-600 text-white p-4 rounded-2xl shadow-md border border-amber-400 animate-pulse">
                 <div>
-                  <div className="font-black text-yellow-400">{gameState.managerName || 'Você'}</div>
-                  <div className="text-xs text-yellow-200 font-bold">Lenda do Futebol</div>
+                  <div className="font-black text-base">{gameState.managerName || 'Você'}</div>
+                  <div className="text-xs text-amber-100 font-bold">Lenda Suprema do Futebol</div>
                 </div>
-                <div className="text-yellow-400 font-bold text-sm">Atual</div>
+                <div className="bg-white text-amber-900 font-black text-xs px-3 py-1 rounded-xl shadow-sm">
+                  Hall da Fama
+                </div>
               </div>
             )}
           </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { GameState } from '../types';
-import { MessageSquare, Heart, Share2, Send } from 'lucide-react';
+import { MessageSquare, Heart, Share2, Send, Sparkles } from 'lucide-react';
 
 export const SocialView = ({ gameState, setGameState }: { gameState: GameState, setGameState: any }) => {
   const [postText, setPostText] = useState('');
@@ -28,39 +28,58 @@ export const SocialView = ({ gameState, setGameState }: { gameState: GameState, 
   };
 
   return (
-    <div className="p-4 bg-gray-900 h-full flex flex-col text-white overflow-y-auto pb-24">
-      <h2 className="text-2xl mb-6 text-yellow-400 font-black uppercase flex items-center gap-2"><MessageSquare size={24}/> Rede Social</h2>
+    <div className="p-4 sm:p-6 bg-slate-50 h-full flex flex-col text-slate-900 overflow-y-auto pb-28">
+      <div className="flex items-center gap-3 mb-6">
+        <span className="p-2.5 bg-sky-100 text-sky-800 rounded-2xl shadow-sm">
+          <MessageSquare size={22} />
+        </span>
+        <div>
+          <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Rede Social</h2>
+          <p className="text-xs text-slate-500 font-medium">Interaja com os torcedores, imprensa e jogadores do clube.</p>
+        </div>
+      </div>
       
-      <div className="bg-slate-800 p-4 rounded-xl shadow mb-6 border border-slate-700">
-        <h3 className="font-bold mb-2">Escrever Postagem</h3>
-        <div className="flex gap-2">
+      <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-200 mb-6">
+        <h3 className="font-black text-sm text-slate-900 uppercase mb-3 flex items-center gap-2">
+          <Sparkles size={16} className="text-sky-600" /> Escrever Postagem Oficial
+        </h3>
+        <div className="flex flex-col sm:flex-row gap-2.5">
           <input 
             type="text" 
             value={postText}
             onChange={e => setPostText(e.target.value)}
-            placeholder="O que você quer dizer à torcida?"
-            className="flex-1 bg-slate-900 border border-slate-700 p-2 rounded"
+            placeholder="O que você quer declarar à imprensa e torcida?"
+            className="flex-1 bg-slate-50 border border-slate-200 p-3 rounded-2xl text-xs font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500"
           />
-          <button onClick={handlePost} className="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded font-bold px-4 flex items-center gap-2"><Send size={16}/> Postar</button>
+          <button 
+            onClick={handlePost} 
+            className="bg-sky-600 hover:bg-sky-500 text-white p-3 rounded-2xl font-extrabold text-xs uppercase shadow-md flex items-center justify-center gap-2 transition-all active:scale-95"
+          >
+            <Send size={15}/> Publicar
+          </button>
         </div>
       </div>
 
       <div className="flex-1 space-y-4">
         {feed.map(post => (
-          <div key={post.id} className="bg-slate-800 p-4 rounded-xl shadow border border-slate-700">
-            <div className="flex items-center gap-2 mb-2">
-               <div className="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center font-bold text-gray-400">
+          <div key={post.id} className="bg-white p-5 rounded-3xl shadow-sm border border-slate-200 hover:border-sky-300 transition-all">
+            <div className="flex items-center gap-3 mb-3">
+               <div className="w-10 h-10 bg-sky-100 text-sky-800 rounded-2xl flex items-center justify-center font-black text-sm">
                  {post.author.charAt(0)}
                </div>
                <div>
-                 <div className="font-bold text-white">{post.author}</div>
-                 <div className="text-xs text-gray-400">{post.handle}</div>
+                 <div className="font-extrabold text-slate-900 text-sm">{post.author}</div>
+                 <div className="text-xs text-slate-400 font-semibold">{post.handle}</div>
                </div>
             </div>
-            <p className="text-gray-200 mb-4">{post.content}</p>
-            <div className="flex items-center gap-4 text-gray-400 text-sm">
-               <button className="flex items-center gap-1 hover:text-red-400"><Heart size={16} /> {post.likes}</button>
-               <button className="flex items-center gap-1 hover:text-blue-400"><Share2 size={16} /> Compartilhar</button>
+            <p className="text-slate-700 text-sm font-medium mb-4 leading-relaxed">{post.content}</p>
+            <div className="flex items-center gap-5 text-slate-500 text-xs font-bold border-t border-slate-100 pt-3">
+               <button className="flex items-center gap-1.5 hover:text-rose-600 transition-colors">
+                 <Heart size={16} className="text-rose-500" /> {post.likes}
+               </button>
+               <button className="flex items-center gap-1.5 hover:text-sky-600 transition-colors">
+                 <Share2 size={16} className="text-sky-500" /> Compartilhar
+               </button>
             </div>
           </div>
         ))}

@@ -470,13 +470,13 @@ const handleMatchEnd = (result: any) => {
     switch (activeTab) {
       case 'DASHBOARD':
         return (
-          <div className="flex-1 flex flex-col p-4 z-10 relative overflow-y-auto bg-slate-950 text-slate-100 pb-[120px]">
+          <div className="flex-1 flex flex-col p-4 z-10 relative overflow-y-auto bg-slate-50 text-slate-900 pb-[120px]">
             {/* Header / Manager Profile */}
-            <div className="flex items-center gap-4 mb-6 bg-slate-900/50 p-4 rounded-3xl border border-slate-800 backdrop-blur-sm">
-              <div className="w-16 h-16 bg-gradient-to-tr from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
+            <div className="flex items-center gap-4 mb-6 bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
+              <div className="w-14 h-14 bg-emerald-600 rounded-2xl flex items-center justify-center shadow-md shrink-0">
                 <span className="text-xl font-black text-white uppercase">{gameState.teamName?.substring(0,3) || 'CFC'}</span>
               </div>
-              <div className="flex-1 flex flex-col">
+              <div className="flex-1 flex flex-col min-w-0">
                 {isEditingName ? (
                   <input 
                     type="text" 
@@ -492,23 +492,23 @@ const handleMatchEnd = (result: any) => {
                         if (tempName) setGameState({...gameState, managerName: tempName.toUpperCase()});
                       }
                     }}
-                    className="text-2xl font-bold bg-slate-800/80 px-3 py-1.5 rounded-xl w-full outline-none focus:ring-2 focus:ring-blue-500 text-white"
+                    className="text-xl font-black bg-slate-100 px-3 py-1 rounded-xl w-full outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900"
                     autoFocus
                   />
                 ) : (
                   <div 
-                    className="text-2xl font-bold flex items-center gap-2 cursor-pointer group"
+                    className="text-xl font-black flex items-center gap-2 cursor-pointer group text-slate-900 truncate"
                     onClick={() => { setTempName(gameState.managerName); setIsEditingName(true); }}
                   >
-                    <span>{gameState.managerName}</span>
-                    <Edit2 size={16} className="text-slate-500 group-hover:text-blue-400 transition-colors" />
+                    <span className="truncate">{gameState.managerName}</span>
+                    <Edit2 size={16} className="text-slate-400 group-hover:text-emerald-600 transition-colors shrink-0" />
                   </div>
                 )}
-                <span className="text-sm font-medium text-slate-400 uppercase tracking-widest">{gameState.teamName || 'Clube'}</span>
+                <span className="text-xs font-bold text-emerald-700 uppercase tracking-widest truncate">{gameState.teamName || 'Clube'}</span>
               </div>
-              <div className="flex flex-col items-end">
-                <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Nível</span>
-                <div className="bg-slate-800 text-blue-400 font-black text-xl px-4 py-2 rounded-xl border border-slate-700">
+              <div className="flex flex-col items-end shrink-0">
+                <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider mb-0.5">Nível</span>
+                <div className="bg-emerald-50 text-emerald-800 font-black text-lg px-3.5 py-1.5 rounded-xl border border-emerald-200">
                   57
                 </div>
               </div>
@@ -517,28 +517,28 @@ const handleMatchEnd = (result: any) => {
             <div className="grid grid-cols-1 gap-4 mb-4">
                {/* League Status */}
                <div 
-                 className="bg-slate-900/40 rounded-3xl p-5 border border-slate-800 hover:border-slate-700 hover:bg-slate-900/60 transition-all cursor-pointer group"
+                 className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm hover:border-emerald-300 transition-all cursor-pointer group"
                  onClick={() => setActiveTab('LEAGUE')}
                >
-                 <div className="flex justify-between items-center mb-4">
+                 <div className="flex justify-between items-center mb-4 border-b border-slate-100 pb-2">
                    <div className="flex items-center gap-2">
-                     <Trophy size={20} className="text-yellow-500" />
-                     <h3 className="font-bold text-sm text-slate-300 uppercase tracking-wider">Campeonato</h3>
+                     <Trophy size={18} className="text-amber-500" />
+                     <h3 className="font-black text-xs text-slate-900 uppercase tracking-wider">Campeonato</h3>
                    </div>
-                   <span className="text-xs font-bold text-slate-500 group-hover:text-blue-400 transition-colors">VER TABELA &rarr;</span>
+                   <span className="text-xs font-black text-emerald-700 group-hover:underline transition-colors">TABELA COMPLETA &rarr;</span>
                  </div>
                  
                  <div className="flex flex-col gap-2">
                    {gameState.league.filter(t => t.tier === (gameState.league.find(l => l.name === (gameState.teamName || 'Seu Time'))?.tier || 'A'))
                       .sort((a,b) => b.points - a.points).slice(0, 4).map((team, idx) => (
-                      <div key={team.name} className={`flex items-center justify-between p-2 rounded-xl transition-colors ${team.name === (gameState.teamName || 'Seu Time') ? 'bg-blue-600/20 border border-blue-500/30' : 'bg-slate-950/50 border border-transparent'}`}>
-                        <div className="flex items-center gap-3">
-                          <span className={`w-5 text-center font-bold text-xs ${team.name === (gameState.teamName || 'Seu Time') ? 'text-blue-400' : 'text-slate-500'}`}>{idx+1}</span>
-                          <span className={`font-semibold text-sm ${team.name === (gameState.teamName || 'Seu Time') ? 'text-blue-100' : 'text-slate-300'}`}>{team.name}</span>
+                      <div key={team.name} className={`flex items-center justify-between p-2.5 rounded-2xl transition-colors ${team.name === (gameState.teamName || 'Seu Time') ? 'bg-emerald-50 border border-emerald-300 font-extrabold' : 'bg-slate-50 border border-slate-100'}`}>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className={`w-5 text-center font-black text-xs ${team.name === (gameState.teamName || 'Seu Time') ? 'text-emerald-700' : 'text-slate-400'}`}>{idx+1}</span>
+                          <span className={`text-xs truncate ${team.name === (gameState.teamName || 'Seu Time') ? 'text-slate-900 font-black' : 'text-slate-700 font-bold'}`}>{team.name}</span>
                         </div>
-                        <div className="flex gap-4">
-                           <span className="text-xs font-medium text-slate-500 w-4 text-center">{team.played}</span>
-                           <span className="text-sm font-bold text-slate-200 w-6 text-right">{team.points}</span>
+                        <div className="flex gap-4 shrink-0">
+                           <span className="text-xs font-semibold text-slate-400 w-4 text-center">{team.played}</span>
+                           <span className="text-xs font-black text-slate-900 w-6 text-right">{team.points} pts</span>
                         </div>
                       </div>
                    ))}
@@ -548,52 +548,52 @@ const handleMatchEnd = (result: any) => {
 
             {/* Grid of Actions */}
             <div className="grid grid-cols-2 gap-3 mb-4">
-              <div onClick={() => setActiveTab('CALENDAR')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-blue-500/50 hover:bg-blue-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
-                <Calendar size={24} className="text-blue-400" />
-                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Calendário</span>
+              <div onClick={() => setActiveTab('CALENDAR')} className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-all cursor-pointer flex flex-col items-center text-center gap-2 shadow-sm">
+                <Calendar size={22} className="text-blue-600" />
+                <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Calendário</span>
               </div>
-              <div onClick={() => setActiveTab('SCOUTING')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-emerald-500/50 hover:bg-emerald-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
-                <Search size={24} className="text-emerald-400" />
-                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Olheiro</span>
+              <div onClick={() => setActiveTab('SCOUTING')} className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition-all cursor-pointer flex flex-col items-center text-center gap-2 shadow-sm">
+                <Search size={22} className="text-emerald-600" />
+                <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Olheiro</span>
               </div>
-              <div onClick={() => setActiveTab('STATISTICS')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-indigo-500/50 hover:bg-indigo-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
-                <span className="text-2xl">📈</span>
-                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Estatísticas</span>
+              <div onClick={() => setActiveTab('STATISTICS')} className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition-all cursor-pointer flex flex-col items-center text-center gap-2 shadow-sm">
+                <span className="text-xl">📈</span>
+                <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Estatísticas</span>
               </div>
-              <div onClick={() => setActiveTab('NEWSPAPER')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-amber-500/50 hover:bg-amber-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
-                <span className="text-2xl">📰</span>
-                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Jornal</span>
+              <div onClick={() => setActiveTab('NEWSPAPER')} className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 transition-all cursor-pointer flex flex-col items-center text-center gap-2 shadow-sm">
+                <span className="text-xl">📰</span>
+                <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Jornal</span>
               </div>
-              <div onClick={() => setActiveTab('BOARD')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-purple-500/50 hover:bg-purple-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
-                <Briefcase size={24} className="text-purple-400" />
-                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Diretoria</span>
+              <div onClick={() => setActiveTab('BOARD')} className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-purple-400 hover:bg-purple-50/50 transition-all cursor-pointer flex flex-col items-center text-center gap-2 shadow-sm">
+                <Briefcase size={22} className="text-purple-600" />
+                <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Diretoria</span>
               </div>
-              <div onClick={() => setActiveTab('TRAINING')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-rose-500/50 hover:bg-rose-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
-                <Target size={24} className="text-rose-400" />
-                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Treino</span>
+              <div onClick={() => setActiveTab('TRAINING')} className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-rose-400 hover:bg-rose-50/50 transition-all cursor-pointer flex flex-col items-center text-center gap-2 shadow-sm">
+                <Target size={22} className="text-rose-600" />
+                <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Treino</span>
               </div>
-              <div onClick={() => setActiveTab('SOCIAL')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-sky-500/50 hover:bg-sky-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
-                <MessageSquare size={24} className="text-sky-400" />
-                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Social</span>
+              <div onClick={() => setActiveTab('SOCIAL')} className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 transition-all cursor-pointer flex flex-col items-center text-center gap-2 shadow-sm">
+                <MessageSquare size={22} className="text-sky-600" />
+                <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Social</span>
               </div>
-              <div onClick={() => setActiveTab('RANKINGS')} className="bg-slate-900/40 rounded-2xl p-4 border border-slate-800 hover:border-fuchsia-500/50 hover:bg-fuchsia-500/10 transition-all cursor-pointer flex flex-col items-center text-center gap-2">
-                <Trophy size={24} className="text-fuchsia-400" />
-                <span className="font-bold text-xs text-slate-200 uppercase tracking-wider">Ranking</span>
+              <div onClick={() => setActiveTab('RANKINGS')} className="bg-white rounded-2xl p-4 border border-slate-200 hover:border-fuchsia-400 hover:bg-fuchsia-50/50 transition-all cursor-pointer flex flex-col items-center text-center gap-2 shadow-sm">
+                <Trophy size={22} className="text-fuchsia-600" />
+                <span className="font-extrabold text-xs text-slate-800 uppercase tracking-wider">Ranking</span>
               </div>
             </div>
             
             {/* Morale/Confidence Summary */}
             <div className="flex gap-4">
-               <div className="flex-1 bg-slate-900/40 rounded-3xl p-4 border border-slate-800 flex items-center justify-between" onClick={() => setActiveTab('STAFF')}>
+               <div className="flex-1 bg-white rounded-3xl p-4 border border-slate-200 shadow-sm flex items-center justify-between cursor-pointer hover:border-emerald-300 transition-all" onClick={() => setActiveTab('STAFF')}>
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Confiança Conselho</div>
-                    <div className="flex items-center gap-2 text-emerald-400 font-bold text-lg"><ThumbsUp size={16} /> 71%</div>
+                    <div className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider mb-1">Confiança Conselho</div>
+                    <div className="flex items-center gap-2 text-emerald-600 font-black text-lg"><ThumbsUp size={16} /> 71%</div>
                   </div>
                </div>
-               <div className="flex-1 bg-slate-900/40 rounded-3xl p-4 border border-slate-800 flex items-center justify-between" onClick={() => setActiveTab('STAFF')}>
+               <div className="flex-1 bg-white rounded-3xl p-4 border border-slate-200 shadow-sm flex items-center justify-between cursor-pointer hover:border-blue-300 transition-all" onClick={() => setActiveTab('STAFF')}>
                   <div>
-                    <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-1">Moral do Elenco</div>
-                    <div className="flex items-center gap-2 text-blue-400 font-bold text-lg"><Smile size={16} /> Alta</div>
+                    <div className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider mb-1">Moral do Elenco</div>
+                    <div className="flex items-center gap-2 text-blue-600 font-black text-lg"><Smile size={16} /> Alta</div>
                   </div>
                </div>
             </div>
@@ -606,7 +606,7 @@ const handleMatchEnd = (result: any) => {
       case 'SCOUTING':
         return <div className="z-20 relative bg-slate-50 w-full h-full"><TransferView market={market} squad={gameState.squad} balance={gameState.balance} onBuy={handleBuy} onSell={handleSell} gameState={gameState} setGameState={setGameState} defaultTab="SCOUT" /></div>;
       case 'TRAINING':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TrainingView gameState={gameState} setGameState={setGameState} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><TrainingView gameState={gameState} setGameState={setGameState} /></div>;
       case 'FINANCES':
         return <div className="z-20 relative bg-slate-50 w-full h-full"><FinanceView gameState={gameState} setGameState={setGameState} squadWage={squadWage} /></div>;
       case 'HIGHLIGHTS':
@@ -616,28 +616,28 @@ const handleMatchEnd = (result: any) => {
       case 'CALENDAR':
         return <div className="z-20 relative bg-slate-50 w-full h-full"><CalendarView matchHistory={matchHistory} currentDay={gameState.day} /></div>;
       case 'SOCIAL':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><SocialView gameState={gameState} setGameState={setGameState} /></div>;
-            case 'RANKINGS':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><RankingsView gameState={gameState} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><SocialView gameState={gameState} setGameState={setGameState} /></div>;
+      case 'RANKINGS':
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><RankingsView gameState={gameState} /></div>;
       case 'BOARD':
         return <div className="z-20 relative bg-slate-50 w-full h-full"><BoardView gameState={gameState} setGameState={setGameState} /></div>;
       case 'STAFF':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><StaffView gameState={gameState} setGameState={setGameState} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><StaffView gameState={gameState} setGameState={setGameState} /></div>;
       case 'MESSAGES':
         return <div className="z-20 relative bg-slate-50 w-full h-full"><MessagesView messages={gameState.messages} setGameState={setGameState} /></div>;
       case 'NEWSPAPER':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><NewspaperView gameState={gameState} matchHistory={matchHistory} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><NewspaperView gameState={gameState} matchHistory={matchHistory} /></div>;
       case 'STATISTICS':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><StatisticsView gameState={gameState} matchHistory={matchHistory} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><StatisticsView gameState={gameState} matchHistory={matchHistory} /></div>;
       case 'TROPHY':
-        return <div className="z-20 relative bg-gray-900/95 w-full h-full"><TrophyView gameState={gameState} /></div>;
+        return <div className="z-20 relative bg-slate-50 w-full h-full"><TrophyView gameState={gameState} /></div>;
       case 'MATCH_SETUP':
         return (
-          <div className="z-20 relative p-4 flex flex-col items-center justify-center h-full text-white bg-gray-900/95 w-full overflow-y-auto">
-            <h2 className="text-2xl mb-6 text-yellow-400 font-black uppercase tracking-wider">Opções de Jogo</h2>
+          <div className="z-20 relative p-4 flex flex-col items-center justify-center h-full text-slate-900 bg-slate-50 w-full overflow-y-auto pb-28">
+            <h2 className="text-2xl mb-6 text-slate-900 font-black uppercase tracking-tight">Opções de Jogo</h2>
 
-            <div className="bg-slate-800 p-4 rounded-xl mb-4 shadow-lg text-center w-full max-w-sm border border-slate-700">
-              <label className="block text-gray-400 text-xs font-bold mb-3 uppercase">Tempo de Partida: <span className="text-yellow-400">{matchMinutes} min</span></label>
+            <div className="bg-white p-5 rounded-3xl mb-4 shadow-sm text-center w-full max-w-sm border border-slate-200">
+              <label className="block text-slate-500 text-xs font-black mb-3 uppercase">Tempo de Partida: <span className="text-emerald-700">{matchMinutes} min</span></label>
               <input 
                 type="range" 
                 min="10" 
@@ -645,40 +645,39 @@ const handleMatchEnd = (result: any) => {
                 step="10" 
                 value={matchMinutes} 
                 onChange={e => setMatchMinutes(Number(e.target.value))} 
-                className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-yellow-400"
+                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
               />
             </div>
 
-            <div className="bg-slate-800 p-4 rounded-xl mb-6 shadow-lg text-center w-full max-w-sm border border-slate-700">
-              <label className="block text-gray-400 text-xs font-bold mb-3 uppercase">Dificuldade</label>
+            <div className="bg-white p-5 rounded-3xl mb-6 shadow-sm text-center w-full max-w-sm border border-slate-200">
+              <label className="block text-slate-500 text-xs font-black mb-3 uppercase">Dificuldade</label>
               <div className="flex gap-2">
                 <button 
                   onClick={() => setDifficulty('EASY')} 
-                  className={`flex-1 py-2 rounded-lg font-bold text-xs uppercase transition-colors ${difficulty === 'EASY' ? 'bg-green-600 text-white' : 'bg-slate-700 text-gray-400 hover:bg-slate-600'}`}
+                  className={`flex-1 py-2.5 rounded-2xl font-black text-xs uppercase transition-all ${difficulty === 'EASY' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 >Fácil</button>
                 <button 
                   onClick={() => setDifficulty('MEDIUM')} 
-                  className={`flex-1 py-2 rounded-lg font-bold text-xs uppercase transition-colors ${difficulty === 'MEDIUM' ? 'bg-yellow-600 text-white' : 'bg-slate-700 text-gray-400 hover:bg-slate-600'}`}
+                  className={`flex-1 py-2.5 rounded-2xl font-black text-xs uppercase transition-all ${difficulty === 'MEDIUM' ? 'bg-amber-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 >Médio</button>
                 <button 
                   onClick={() => setDifficulty('HARD')} 
-                  className={`flex-1 py-2 rounded-lg font-bold text-xs uppercase transition-colors ${difficulty === 'HARD' ? 'bg-red-600 text-white' : 'bg-slate-700 text-gray-400 hover:bg-slate-600'}`}
+                  className={`flex-1 py-2.5 rounded-2xl font-black text-xs uppercase transition-all ${difficulty === 'HARD' ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 >Difícil</button>
               </div>
             </div>
             
-            <div className="flex gap-4 mb-6 flex-col w-full max-w-sm">
+            <div className="flex gap-3 mb-6 flex-col w-full max-w-sm">
               <button 
                 onClick={() => { setIsManual(false); setActiveTab('PRE_MATCH_INTERVIEW'); }}
-                className="relative overflow-hidden bg-gradient-to-r from-green-900 to-indigo-900 hover:from-green-800 hover:to-indigo-800 p-5 rounded-2xl shadow-xl flex items-center gap-4 transition-transform hover:-translate-y-1 cursor-pointer border border-green-400/30 group"
+                className="bg-emerald-600 hover:bg-emerald-500 p-4 rounded-2xl shadow-md flex items-center gap-4 transition-all hover:-translate-y-0.5 cursor-pointer border border-emerald-500 text-white group"
               >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-green-500/10 rounded-full blur-2xl group-hover:bg-green-500/20 transition-colors"></div>
-                <div className="bg-green-500/20 p-3 rounded-xl border border-green-400/30 group-hover:scale-110 transition-transform">
-                  <Play size={28} className="text-green-300" />
+                <div className="bg-white/20 p-2.5 rounded-xl group-hover:scale-110 transition-transform">
+                  <Play size={24} className="text-white" fill="currentColor" />
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-xl font-black tracking-widest text-white">SIMULAÇÃO</span>
-                  <span className="text-xs text-green-300/80 uppercase font-bold mt-1">Assistir como Treinador</span>
+                  <span className="text-lg font-black tracking-wide">SIMULAÇÃO</span>
+                  <span className="text-xs text-emerald-100 font-bold">Assistir como Treinador</span>
                 </div>
               </button>
               
@@ -688,47 +687,44 @@ const handleMatchEnd = (result: any) => {
                    const aScore = Math.floor(Math.random() * 3);
                    handleMatchEnd({ homeScore: hScore, awayScore: aScore, opponentName: opponent[0]?.teamName || 'Oponente' });
                 }}
-                className="relative overflow-hidden bg-gradient-to-r from-blue-900 to-cyan-900 hover:from-blue-800 hover:to-cyan-800 p-5 rounded-2xl shadow-xl flex items-center gap-4 transition-transform hover:-translate-y-1 cursor-pointer border border-blue-400/30 group"
+                className="bg-blue-600 hover:bg-blue-500 p-4 rounded-2xl shadow-md flex items-center gap-4 transition-all hover:-translate-y-0.5 cursor-pointer border border-blue-500 text-white group"
               >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-colors"></div>
-                <div className="bg-blue-500/20 p-3 rounded-xl border border-blue-400/30 group-hover:scale-110 transition-transform">
-                  <Play size={28} className="text-blue-300" />
+                <div className="bg-white/20 p-2.5 rounded-xl group-hover:scale-110 transition-transform">
+                  <Play size={24} className="text-white" fill="currentColor" />
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-xl font-black tracking-widest text-white">SIMULAÇÃO RÁPIDA</span>
-                  <span className="text-xs text-blue-300/80 uppercase font-bold mt-1">Resultado Imediato</span>
+                  <span className="text-lg font-black tracking-wide">SIMULAÇÃO RÁPIDA</span>
+                  <span className="text-xs text-blue-100 font-bold">Resultado Imediato</span>
                 </div>
               </button>
               
               <button 
                 onClick={() => handleSimulateAll()}
-                className="relative overflow-hidden bg-gradient-to-r from-purple-900 to-pink-900 hover:from-purple-800 hover:to-pink-800 p-5 rounded-2xl shadow-xl flex items-center gap-4 transition-transform hover:-translate-y-1 cursor-pointer border border-purple-400/30 group"
+                className="bg-purple-600 hover:bg-purple-500 p-4 rounded-2xl shadow-md flex items-center gap-4 transition-all hover:-translate-y-0.5 cursor-pointer border border-purple-500 text-white group"
               >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-colors"></div>
-                <div className="bg-purple-500/20 p-3 rounded-xl border border-purple-400/30 group-hover:scale-110 transition-transform">
-                  <Play size={28} className="text-purple-300" />
+                <div className="bg-white/20 p-2.5 rounded-xl group-hover:scale-110 transition-transform">
+                  <Play size={24} className="text-white" fill="currentColor" />
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-xl font-black tracking-widest text-white">SIMULAR TODAS</span>
-                  <span className="text-xs text-purple-300/80 uppercase font-bold mt-1">Finalizar Campeonato</span>
+                  <span className="text-lg font-black tracking-wide">SIMULAR TODAS</span>
+                  <span className="text-xs text-purple-100 font-bold">Finalizar Campeonato</span>
                 </div>
               </button>
               <button 
                 onClick={() => { setIsManual(true); setActiveTab('PLAYER_HUB'); }}
-                className="relative overflow-hidden bg-gradient-to-r from-red-900 to-orange-900 hover:from-red-800 hover:to-orange-800 p-5 rounded-2xl shadow-xl flex items-center gap-4 transition-transform hover:-translate-y-1 cursor-pointer border border-red-400/30 group"
+                className="bg-rose-600 hover:bg-rose-500 p-4 rounded-2xl shadow-md flex items-center gap-4 transition-all hover:-translate-y-0.5 cursor-pointer border border-rose-500 text-white group"
               >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 rounded-full blur-2xl group-hover:bg-red-500/20 transition-colors"></div>
-                <div className="bg-red-500/20 p-3 rounded-xl border border-red-400/30 group-hover:scale-110 transition-transform">
-                  <Users size={28} className="text-red-300" />
+                <div className="bg-white/20 p-2.5 rounded-xl group-hover:scale-110 transition-transform">
+                  <Users size={24} className="text-white" />
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-xl font-black tracking-widest text-white">MODO JOGADOR</span>
-                  <span className="text-xs text-red-300/80 uppercase font-bold mt-1">Controlar um Atleta</span>
+                  <span className="text-lg font-black tracking-wide">MODO JOGADOR</span>
+                  <span className="text-xs text-rose-100 font-bold">Controlar um Atleta</span>
                 </div>
               </button>
             </div>
             
-            <button onClick={() => setActiveTab('DASHBOARD')} className="text-gray-400 hover:text-white font-bold text-xs uppercase underline cursor-pointer mt-4">
+            <button onClick={() => setActiveTab('DASHBOARD')} className="text-slate-500 hover:text-slate-900 font-black text-xs uppercase underline cursor-pointer mt-2">
               Voltar ao Início
             </button>
           </div>
@@ -834,25 +830,38 @@ const handleMatchEnd = (result: any) => {
       {activeTab === 'DASHBOARD' && (
         <div className="absolute bottom-24 left-0 w-full px-4 z-20">
           <div 
-            className="bg-blue-600 rounded-3xl shadow-xl p-2 flex flex-col items-center justify-between text-white cursor-pointer hover:bg-blue-500 transition-colors border border-blue-400/30 backdrop-blur-md"
+            className="bg-emerald-600 rounded-3xl shadow-lg p-2.5 flex flex-col items-center justify-between text-white cursor-pointer hover:bg-emerald-500 transition-all border border-emerald-400/40 active:scale-[0.99]"
             onClick={() => setActiveTab('MATCH_SETUP')}
           >
-            <div className="w-full flex justify-between items-center px-4 py-2">
-               <div className="flex items-center gap-3">
-                 <div className="w-12 h-12 bg-blue-700/50 rounded-2xl flex justify-center items-center text-white text-xs font-bold shadow-inner">{gameState.teamName?.substring(0,3).toUpperCase() || 'CFC'}</div>
-                 <span className="font-bold text-sm uppercase truncate max-w-[90px] text-blue-50">{gameState.teamName || 'Seu Time'}</span>
+            <div className="w-full flex justify-between items-center px-2 py-1 gap-2">
+               {/* Home Team */}
+               <div className="flex items-center gap-2 flex-1 min-w-0">
+                 <div className="w-10 h-10 shrink-0 bg-white/20 rounded-2xl flex justify-center items-center text-white text-xs font-black shadow-inner">
+                   {gameState.teamName?.substring(0,3).toUpperCase() || 'CFC'}
+                 </div>
+                 <span className="font-extrabold text-xs uppercase truncate text-white min-w-0">
+                   {gameState.teamName || 'Seu Time'}
+                 </span>
                </div>
                
-               <div className="flex flex-col items-center justify-center shrink-0 mx-2">
-                 <span className="text-[10px] text-blue-200 uppercase tracking-widest mb-1">Campeonato - Rodada {(gameState.league.find(t => t.name === (gameState.teamName || 'Seu Time'))?.played || 0) + 1}</span>
-                 <div className="bg-white/20 p-2 rounded-xl backdrop-blur-sm shadow-inner">
-                    <Play size={20} className="text-white ml-0.5" fill="currentColor" />
+               {/* Center Action */}
+               <div className="flex flex-col items-center justify-center shrink-0 px-1 text-center">
+                 <span className="text-[9px] text-emerald-100 font-extrabold uppercase tracking-wider mb-0.5">
+                   Rodada {(gameState.league.find(t => t.name === (gameState.teamName || 'Seu Time'))?.played || 0) + 1}
+                 </span>
+                 <div className="bg-white text-emerald-800 p-2 rounded-xl shadow-md">
+                    <Play size={16} fill="currentColor" className="ml-0.5" />
                  </div>
                </div>
                
-               <div className="flex items-center gap-3 justify-end">
-                 <span className="font-bold text-sm uppercase truncate text-right max-w-[90px] text-red-50">{opponent[0]?.teamName || 'Oponente'}</span>
-                 <div className="w-12 h-12 bg-red-600/50 rounded-2xl flex justify-center items-center text-white text-xs font-bold shadow-inner">{opponent[0]?.teamName?.substring(0,3).toUpperCase() || 'OPP'}</div>
+               {/* Away Team */}
+               <div className="flex items-center gap-2 justify-end flex-1 min-w-0">
+                 <span className="font-extrabold text-xs uppercase truncate text-right text-emerald-50 min-w-0">
+                   {opponent[0]?.teamName || 'Oponente'}
+                 </span>
+                 <div className="w-10 h-10 shrink-0 bg-slate-900/40 rounded-2xl flex justify-center items-center text-white text-xs font-black shadow-inner">
+                   {opponent[0]?.teamName?.substring(0,3).toUpperCase() || 'OPP'}
+                 </div>
                </div>
             </div>
           </div>
